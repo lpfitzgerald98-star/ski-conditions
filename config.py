@@ -278,6 +278,25 @@ MOUNTAINS = {
         "storm_floor_inches": {24: 6, 72: 12},
         "season_window": {"start": (11, 25), "end": (4, 26)},
     },
+    # Yellowstone Club: private resort on Pioneer Mountain, adjoining Big Sky. It
+    # publishes no snow report and has no station of its own, so it shares Big
+    # Sky's Lone Mountain SNOTEL -- its season/base/fresh grades therefore track
+    # Big Sky's. The NWS grid is ALSO Big Sky's for now: api.weather.gov was
+    # unreachable when this was added, so re-resolve it via
+    # /points/45.25,-111.45 to give the club its own forecast point. Season
+    # window copied from Big Sky. verified=False until both are checked.
+    "yellowstone_club": {
+        "name": "Yellowstone Club, MT",
+        "snotel_station": "590:MT:SNTL",
+        "snotel_name": "Lone Mountain",
+        "nws_office": "TFX",
+        "nws_grid": (82, 41),
+        "latitude": 45.25,
+        "longitude": -111.45,
+        "verified": False,
+        "storm_floor_inches": {24: 6, 72: 12},
+        "season_window": {"start": (11, 25), "end": (4, 26)},
+    },
     "bridger_bowl": {
         "name": "Bridger Bowl, MT",
         "snotel_station": "365:MT:SNTL",
@@ -2250,6 +2269,7 @@ SNOWFALL_NORMALS: dict[str, float] = {
     "baqueira_beret": 199,  # PowderDays 10yr 506cm
     "big_sky": 286,  # ZRankings true snow (resort 400+)
     "big_white": 231,  # OnTheSnow
+    "yellowstone_club": 286,  # same Lone Mountain station as big_sky -> same calibration
     "blue_mountain": 91,  # OnTheSnow
     "bogus_basin": 250,  # resort figure only
     "breckenridge": 282,  # ZRankings
