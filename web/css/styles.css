@@ -454,6 +454,63 @@ details.forecast[open] .chev { transform: rotate(180deg); }
 .note.warn { border-left-color: var(--alert); }
 .note.commentary { border-left-color: var(--accent); color: var(--text); }
 
+/* ---- Plain-language card (today) ----------------------------------------
+   Hero grade + word, a factor-by-factor "why", a simple forecast table, and the
+   raw scoring detail in a closed <details>. Built for first-time readers. */
+.hero-card {
+  display: flex; align-items: center; gap: var(--sp-3);
+  margin: var(--sp-4) 0 var(--sp-2); padding: var(--sp-3) var(--sp-4);
+  background: var(--panel-2); border: 1px solid var(--accent); border-radius: var(--radius);
+}
+.hero-card .badge { flex: 0 0 auto; line-height: 0; }
+.hero-txt { min-width: 0; }
+.verdict { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+.hero-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; line-height: 1.4; }
+.hero-rank { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; }
+.hero-rank b { color: var(--accent); font-weight: 800; font-size: 14px; }
+
+.detail .sec { font-size: 11px; font-weight: 700; color: var(--text); margin: var(--sp-5) 0 var(--sp-2); }
+.summary { font-size: 14px; line-height: 1.55; color: var(--text); margin: 0 0 var(--sp-3); }
+.factors { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.factor { display: grid; grid-template-columns: 10px 1fr; gap: var(--sp-2); align-items: start; }
+.factor .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
+.f-head { display: flex; justify-content: space-between; gap: var(--sp-2); font-size: 13px; }
+.f-k { font-weight: 600; white-space: nowrap; }
+.f-v { color: var(--text-muted); text-align: right; }
+.f-t { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); margin: 2px 0 0; }
+.scale-note { font-size: 11.5px; color: var(--text-faint); line-height: 1.5; margin: var(--sp-3) 0 0; }
+
+.fc-table { background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: var(--radius-sm); }
+.fc-table.is-alert { border-color: var(--alert); }
+.fc-row { display: flex; justify-content: space-between; font-size: 13px; padding: 7px 12px;
+  border-top: 1px solid var(--line-soft); }
+.fc-row:first-child { border-top: none; }
+.fc-row span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fc-row small { font-weight: 400; color: var(--text-muted); font-size: 11px; margin-left: 4px; }
+.fc-note { font-size: 12px; color: var(--alert); margin: 6px 0 0; }
+.note b { color: var(--text); }
+
+.rank-break .rb-row { grid-template-columns: 118px 1fr 88px; }
+.rank-break .rb-v { font-size: 11.5px; color: var(--text-muted); }
+
+details.more { margin-top: var(--sp-5); border-top: 1px solid var(--line-soft); padding-top: var(--sp-2); }
+details.more > summary { cursor: pointer; list-style: none; display: flex; align-items: center;
+  font-size: 12.5px; color: var(--text-muted); padding: 6px 0; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary:hover { color: var(--text); }
+details.more .chev { margin-left: auto; transition: transform .15s ease; }
+details.more[open] .chev { transform: rotate(180deg); }
+.more-body { padding: var(--sp-2) 0 0; }
+.dl-row { padding: 7px 0; border-top: 1px dashed var(--line-soft); }
+.dl-row:first-child { border-top: none; }
+.dl-top { display: flex; justify-content: space-between; font-size: 12.5px; }
+.dl-ex { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.45; }
+.dl-sub { font-size: 12px; font-weight: 600; margin: var(--sp-3) 0 2px; }
+.dl-sub small { font-weight: 400; color: var(--text-faint); font-size: 10.5px; }
+.more-body .rb-row { grid-template-columns: 118px 1fr 34px; }
+.dl-foot { font-size: 11px; color: var(--text-faint); margin: var(--sp-3) 0 0; line-height: 1.5; }
+
 /* ---- Responsive --------------------------------------------------------- */
 /* The phone layout: a full-screen map, with the leaderboard and the mountain card as
    sheets that drag up from the bottom (js/sheet.js sets their heights), and the

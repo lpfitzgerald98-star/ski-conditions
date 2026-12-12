@@ -1,11 +1,14 @@
-// The detail card: a mountain's full scorecard, shown in a dialog over the map.
-// Two scores side by side (absolute overall + within-region percentile) on their
-// own curves, then grades, sub-score bars, incoming storms, weather and warnings.
+// The detail card: a mountain's scorecard, shown in a dialog over the map.
+// Written for a first-time visitor: the grade with a plain word beside it, where
+// it ranks, a factor-by-factor "why" in sentences (see explain.js), the forecast,
+// how it compares with other open mountains, and the raw scoring detail tucked
+// into a closed "Behind the numbers" section.
 
 import { loadCard, loadTripPattern } from "./api.js";
 import { colorFor, badgeSVG, naColor, letterFor } from "./grades.js";
 import { state, skiableNow } from "./state.js";
 import { announce, focusSilently } from "./a11y.js";
+import { gradeWord, factors, preseasonFactors, weatherLine, standing, vsOwnHistory } from "./explain.js";
 import { makeSheet, safeInsets } from "./sheet.js";
 import { followButton } from "./alerts.js";
 
@@ -102,116 +105,133 @@ function rankBy(row, pool, field) {
   return { rank: better + 1, total: vals.length };
 }
 
-// The headline block: absolute SKIABILITY ("how good is the skiing right now")
-// is the hero grade and governs the pin. Global/regional rank ride alongside as
-// the "best available" context -- so a mediocre-but-best mountain reads "C+ · #1
-// to ski now". The self-relative `overall` is demoted to historical context.
-function duo(card, key) {
-  const prof = state.profile || card.default_profile;
-  const rel = card.overall[prof] || card.overall[card.default_profile] || {};
+// -- the today card ----------------------------------------------------------
+// Laid out for someone who has never seen the app: one big grade with a word
+// next to it ("B+ · Good skiing"), where it ranks, then a plain-language "Why"
+// section that explains the grade factor by factor. Everything the old card
+// showed as percentiles and sub-score bars is still here, but phrased in words,
+// and the deepest numbers sit in a closed "Behind the numbers" section at the end.
+
+const TONE_LABEL = { good: "good", ok: "so-so", bad: "a drag on the grade", info: "" };
+// Tone dots borrow the grade palette so "good" here is the same green as an A pin.
+function toneColor(tone) {
+  return { good: colorFor("A"), ok: colorFor("C"), bad: colorFor("F") }[tone] || "var(--text-faint)";
+}
+
+// The hero: grade badge, what it means in a word, and where it ranks.
+function hero(card, key) {
   const ski = card.skiability || {};
   const row = state.byKey[key];
   const r = regionBlock(card, key);
+  const pre = card.preseason, over = card.season_over;
 
+  if (over) {
+    return `<div class="hero-card">
+      <span class="badge">${badgeSVG("—", "—", { size: 52 })}</span>
+      <div class="hero-txt">
+        <div class="verdict">Season over</div>
+        <div class="hero-sub">${card.cover_depth != null ? `${card.cover_depth}" of snow left, ` : ""}but the season usually ends around ${over.ended}. Check with the resort in case it's running late.</div>
+      </div></div>`;
+  }
+  if (pre) {
+    return `<div class="hero-card">
+      <span class="badge is-preseason" style="--grade-color:${colorFor(pre.grade)}">${badgeSVG(pre.grade, pre.grade, { size: 52 })}</span>
+      <div class="hero-txt">
+        <div class="verdict">Not open yet</div>
+        <div class="hero-sub">Usually opens around ${pre.opens}. The ${pre.grade} grades the early snow, not the skiing.</div>
+      </div></div>`;
+  }
+  if (card.in_season === false || ski.grade == null) {
+    return `<div class="hero-card">
+      <span class="badge">${badgeSVG("—", "—", { size: 52 })}</span>
+      <div class="hero-txt">
+        <div class="verdict">${card.in_season === false ? "Off-season" : "Not graded"}</div>
+        <div class="hero-sub">${card.in_season === false ? "Not enough snow to ski right now." : "Not enough recent data to grade today."}</div>
+      </div></div>`;
+  }
+
+  const gRegion = row ? rankBy(row, state.scores.filter(m => m.region === row.region), "regional_score") : null;
   const gGlobal = rankBy(row, state.scores, "global_score");
-  const gRegion = row
-    ? rankBy(row, state.scores.filter(m => m.region === row.region), "regional_score")
-    : null;
-
-  const q = ski.quality_factor;
-  const skiTile = `<div class="side hero">
-    <div class="lbl">Skiing right now</div>
-    <div class="score-row">
-      <span class="badge">${badgeSVG(ski.grade || "—", ski.grade || "—", { size: 46 })}</span>
-      <span class="num">${ski.score != null ? Math.round(ski.score) : "—"}<span>${ski.score != null ? " / 100" : ""}</span></span>
-    </div>
-    <div class="of">absolute conditions${q != null && q < 0.85 ? ` · quality ×${q}` : ""}</div>
-  </div>`;
-
-  // Not open yet but has snow: nobody can ski it, so "skiing right now" doesn't
-  // apply. Show the head start with the inches behind it, not a score out of 100
-  // that would read like a skiing grade.
-  const pre = card.preseason;
-  const preTile = pre ? `<div class="side hero">
-    <div class="lbl">Early-season snow</div>
-    <div class="score-row">
-      <span class="badge is-preseason" style="--grade-color:${colorFor(pre.grade)}">${badgeSVG(pre.grade, pre.grade, { size: 46 })}</span>
-      <span class="num">${card.cover_depth}"<span> base</span></span>
-    </div>
-    <div class="of">not a skiing grade</div>
-  </div>` : "";
-
-  // Season over: lingering snow isn't skiing, so no letter, just what's left on the hill.
-  const over = card.season_over;
-  const overTile = over ? `<div class="side hero">
-    <div class="lbl">Season over</div>
-    <div class="score-row">
-      <span class="badge">${badgeSVG("—", "—", { size: 46 })}</span>
-      <span class="num">${card.cover_depth != null ? `${card.cover_depth}"<span> left</span>` : "—"}</span>
-    </div>
-    <div class="of">not a skiing grade</div>
-  </div>` : "";
-
-  const relTile = scoreTile("Historical context",
-    "vs this mountain's own normal", rel.grade,
-    rel.score != null ? Math.round(rel.score) : null, " / 100");
-
-  // The regional rank is the headline claim ("#2 of 6 in Argentina to ski right
-  // now") -- it's the one number that answers "should I go HERE", so it gets its
-  // own emphasized banner rather than sitting in the small pill row. Worldwide
-  // rank stays as a secondary pill underneath; off-season falls back to a muted
-  // pill when there's no regional rank to show instead.
-  const regionRank = over
-    ? `<div class="rank-hero muted"><b>Season over.</b> Usually ends around ${over.ended}, though some resorts run later, so check with the resort.</div>`
-    : pre
-    ? `<div class="rank-hero muted"><b>Not open yet.</b> Usually opens around ${pre.opens}, though some resorts open early, so check with the resort.</div>`
-    : gRegion
-    ? `<div class="rank-hero"><b>#${gRegion.rank}</b> of ${gRegion.total} in ${escapeHTML(r.name)} to ski right now</div>`
-    : card.in_season === false
-      ? `<div class="rank-hero muted">off-season</div>`
-      : "";
-
-  const bits = [];
-  if (gGlobal) bits.push(`<span class="rank"><b>#${gGlobal.rank}</b> of ${gGlobal.total} worldwide</span>`);
-  const ranks = bits.length ? `<div class="ranks">${bits.join("")}</div>` : "";
-
-  return `<div class="duo">${overTile || preTile || skiTile}${relTile}</div>${regionRank}${ranks}`;
+  const ranks = [];
+  if (gRegion) ranks.push(`<b>#${gRegion.rank}</b> of ${gRegion.total} in ${escapeHTML(r.name)}`);
+  if (gGlobal) ranks.push(`#${gGlobal.rank} of ${gGlobal.total} worldwide`);
+  const word = gradeWord(ski.grade);
+  return `<div class="hero-card">
+    <span class="badge">${badgeSVG(ski.grade, ski.grade, { size: 52 })}</span>
+    <div class="hero-txt">
+      <div class="verdict">${word ? `${word} skiing` : ski.grade}</div>
+      <div class="hero-sub">${ski.score != null ? `Scores ${Math.round(ski.score)} out of 100 today` : ""}</div>
+      ${ranks.length ? `<div class="hero-rank">${ranks.join(" · ")}</div>` : ""}
+    </div></div>`;
 }
 
-function gradeCell(k, g) {
-  if (!g) return `<div class="cell"><div class="k">${k}</div><div class="v" style="color:var(--text-muted)">n/a</div></div>`;
-  return `<div class="cell"><div class="k">${k}</div>
-    <div class="v">${g.grade} <small>${g.percentile != null ? g.percentile + "th" : ""}</small></div></div>`;
+function factorList(list) {
+  if (!list.length) return "";
+  return `<ul class="factors">${list.map(f => `
+    <li class="factor">
+      <span class="dot" style="background:${toneColor(f.tone)}" aria-hidden="true"></span>
+      <div>
+        <div class="f-head"><span class="f-k">${f.k}</span><span class="f-v">${escapeHTML(f.v)}</span>${TONE_LABEL[f.tone] ? `<span class="sr-only"> (${TONE_LABEL[f.tone]})</span>` : ""}</div>
+        <p class="f-t">${escapeHTML(f.t)}</p>
+      </div>
+    </li>`).join("")}</ul>`;
 }
 
-function subBar(label, v) {
-  const w = v == null ? 0 : Math.max(2, Math.min(100, v));
-  return `<div class="subrow"><div class="t"><span>${label}</span>
-      <span class="muted">${v == null ? "n/a" : Math.round(v)}</span></div>
-    <div class="bar"><i style="width:${w}%;background:${v == null ? naColor() : "var(--accent)"}"></i></div></div>`;
+// The forecast as a small plain table: "Next 3 days · 8 inches".
+function forecastBlock(card) {
+  const hs = (card.forecast_horizons || []).filter(h => h.inches != null);
+  const ol = card.outlook || {};
+  const mr = ol.medium_range;
+  const f = card.forecast;
+  const rows = [];
+  const span = h => h <= 24 ? "Next 24 hours" : `Next ${Math.round(h / 24)} days`;
+  if (hs.length) hs.forEach(h => rows.push([span(h.horizon_hours), `${h.inches}"`]));
+  else if (f && f.inches != null) rows.push([span(f.window_hours), `${f.inches}"`]);
+  if (mr) rows.push([`Days 4–${Math.round(mr.horizon_hours / 24)}`,
+    `${mr.low_in}–${mr.high_in}"${mr.mid_in != null ? ` <small>likely ~${mr.mid_in}"</small>` : ""}`]);
+  if (!rows.length) return "";
+  return `<div class="sec">Snow forecast</div>
+    <div class="fc-table${f && f.alert ? " is-alert" : ""}">
+      ${rows.map(([k, v]) => `<div class="fc-row"><span>${k}</span><span>${v}</span></div>`).join("")}
+    </div>
+    ${f && f.alert ? `<p class="fc-note">⚠ A storm alert is on: that's a lot of snow for this mountain.</p>` : ""}`;
 }
 
-// -- rank breakdown ---------------------------------------------------------
-// WHY this mountain sits where it does on the leaderboard. The comparable score
-// (ski.comparable) blends two axes: Snow conditions (the heavy majority of the
-// weight) and Mountain character (size + challenge -- a smaller, deliberate
-// vote, restored 2026-07-27 so a bigger/steeper mountain isn't buried by a
-// marginal snow edge). Each driver here is percentile-ranked across the same
-// in-season population the scorer uses, so the card delineates exactly what the
-// single headline number folds together. Drivers this mountain has no value for
-// drop out, same convention as the scorer.
+// Warnings that change what the day will feel like, phrased as advice.
+function warnings(card) {
+  const ol = card.outlook || {};
+  let html = "";
+  if (ol.thaw_index != null && ol.thaw_index >= 0.15) {
+    const bits = [];
+    if (ol.rain_72h_in >= 0.1) bits.push(`${ol.rain_72h_in}" of rain`);
+    if (ol.tmax_72h_f > 40) bits.push(`highs up to ${ol.tmax_72h_f}°F`);
+    html += `<div class="note warn"><b>Warm spell coming.</b> ${bits.length ? `Expect ${bits.join(" and ")} in the next 3 days, which` : "Warmer weather in the next 3 days"} will make the snow heavy and wet.</div>`;
+  }
+  if (ol.refreeze_index != null && ol.refreeze_index >= 0.15 && ol.refreeze_index < 0.5)
+    html += `<div class="note warn"><b>Possible crust.</b> Snow that melted recently has refrozen and no new snow has covered it yet, so some slopes may be hard and icy.</div>`;
+  if (card.stale)
+    html += `<div class="note warn"><b>Data may be out of date.</b> The snow station here hasn't reported${card.data_age_days != null ? ` in ${card.data_age_days} days` : " recently"}.</div>`;
+  return html;
+}
+
+// -- how it compares ----------------------------------------------------------
+// WHY this mountain sits where it does on the leaderboard. The ranking blends two
+// things: Snow conditions (most of the weight) and Mountain character (size and
+// steepness, a smaller vote). Each driver is ranked against every mountain that's
+// open right now, the same population the scorer uses, and shown as a bar plus a
+// word ("Top 10%") instead of a raw percentile. Drivers with no value drop out.
 const RANK_DRIVERS = [
-  ["Snow", "conditions · most of the score", [
-    ["Base depth", "abs_base_in"],
+  ["Snow", "counts the most", [
+    ["Snow depth", "abs_base_in"],
     ["Fresh snow", "abs_fresh_in"],
-    ["Season total", "abs_season_in"],
+    ["Season snowfall", "abs_season_in"],
     ["Snow quality", "abs_quality"],
-    ["Preservation", "abs_preservation"],
+    ["Holds up between storms", "abs_preservation"],
   ]],
-  ["Mountain", "size & challenge · a smaller vote", [
-    ["Vertical", "abs_vertical_ft"],
-    ["Steepness", "abs_pct_advanced_expert"],
-    ["Acreage", "abs_acres"],
+  ["The mountain itself", "counts a little", [
+    ["Vertical drop", "abs_vertical_ft"],
+    ["Expert terrain", "abs_pct_advanced_expert"],
+    ["Size", "abs_acres"],
   ]],
 ];
 
@@ -233,117 +253,107 @@ function rankBreakdown(key) {
       const p = _pctRank(row[field], pool.map(m => m[field]));
       if (p == null) return "";
       return `<div class="rb-row"><span class="rb-k">${label}</span>
-        <div class="bar"><i style="width:${Math.max(2, p)}%"></i></div>
-        <span class="rb-v">${p}<small>th</small></span></div>`;
+        <div class="bar" role="img" aria-label="${standing(p)}"><i style="width:${Math.max(3, p)}%"></i></div>
+        <span class="rb-v">${standing(p)}</span></div>`;
     }).filter(Boolean).join("");
     return bars
       ? `<div class="rb-group"><div class="rb-hd">${title} <small>${sub}</small></div>${bars}</div>`
       : "";
   }).filter(Boolean).join("");
   if (!groups) return "";
-  return `<div class="sec">What drives this rank <small class="rb-note">percentile vs. the in-season field</small></div>
+  return `<div class="sec">Compared with other open mountains</div>
     <div class="rank-break">${groups}</div>`;
 }
 
-function render(card, key) {
+// -- behind the numbers --------------------------------------------------------
+// The raw scoring detail, closed by default. Everything is labelled in words so
+// it still reads to a newcomer who opens it out of curiosity.
+function detailLine(label, value, explain) {
+  return `<div class="dl-row"><div class="dl-top"><span>${label}</span><b>${value}</b></div>
+    ${explain ? `<div class="dl-ex">${explain}</div>` : ""}</div>`;
+}
+
+function behindTheNumbers(card, key) {
   const prof = state.profile || card.default_profile;
-  const o = card.overall[prof] || card.overall[card.default_profile] || {};
-  const g = card.grades, cond = card.conditions, wx = cond.weather, ol = card.outlook;
+  const rel = card.overall[prof] || card.overall[card.default_profile] || {};
+  const g = card.grades || {}, sub = card.subscores || {}, ski = card.skiability || {};
+  const lines = [];
+  if (rel.grade)
+    lines.push(detailLine("Compared with its own normal", `${rel.grade}${rel.score != null ? ` · ${Math.round(rel.score)}/100` : ""}`,
+      "How today stacks up against this mountain's own history for the date, rather than against an absolute scale."));
+  if (g.season && g.season.grade)
+    lines.push(detailLine("Season snowfall so far", g.season.grade, vsOwnHistory(g.season.percentile)));
+  if (g.in_season && g.in_season.grade)
+    lines.push(detailLine("Snowfall in the last 30 days", g.in_season.grade, vsOwnHistory(g.in_season.percentile)));
+  if (g.base && g.base.grade)
+    lines.push(detailLine("Snow depth for the date", g.base.grade, vsOwnHistory(g.base.percentile)));
+  if (ski.quality_factor != null && ski.quality_factor < 1)
+    lines.push(detailLine("Surface penalty", `${Math.round((1 - ski.quality_factor) * 100)}% off`,
+      "How much crust, wind, warmth or heavy snow took off today's score."));
+
+  const parts = [["Season so far", sub.season], ["Last 30 days", sub.in_season],
+                 ["Today's conditions", sub.conditions], ["Incoming snow", sub.forecast]]
+    .filter(([, v]) => v != null);
+  const bars = parts.length ? `<div class="dl-sub">Score parts <small>out of 100, each vs this mountain's own past</small></div>
+    ${parts.map(([k, v]) => `<div class="rb-row"><span class="rb-k">${k}</span>
+      <div class="bar"><i style="width:${Math.max(2, Math.min(100, v))}%"></i></div>
+      <span class="rb-v">${Math.round(v)}</span></div>`).join("")}` : "";
+
+  const s = card.sources || {};
+  const src = [s.history ? `snow history from ${s.history.toUpperCase()}` : null,
+               s.forecast ? `forecast from ${s.forecast}` : "no live forecast"].filter(Boolean).join(", ");
+  const foot = `<p class="dl-foot">${card.mountain.verified ? "Measured at a verified snow station" : "Snow station not yet verified for this mountain"}; ${src}. Scoring mode: ${escapeHTML(prof)}.</p>`;
+
+  if (!lines.length && !bars) return "";
+  return `<details class="more">
+    <summary>Behind the numbers<span class="chev" aria-hidden="true">▾</span></summary>
+    <div class="more-body">${lines.join("")}${bars}${foot}</div>
+  </details>`;
+}
+
+// A one-line explainer of the letter scale, under the "Why" heading.
+const SCALE_NOTE = `Grades run from A+ (best) to F (worst). They're mostly about today's snow: how deep it is, how much is fresh, and what shape the surface is in.`;
+
+function render(card, key) {
+  const ski = card.skiability || {};
+  const wx = card.conditions && card.conditions.weather;
+  const pre = card.preseason, over = card.season_over;
+  const grade = pre ? pre.grade : ski.grade;
 
   let html = `<button class="close" type="button" aria-label="Close details">✕</button>
     <h2 id="detail-title">${escapeHTML(card.mountain.name)}</h2>
-    ${followButton(key)}
-    <div class="sub">${card.mountain.verified ? "✓ verified station" : "⚠ unverified station"} · ${card.mountain.key}</div>`;
+    ${followButton(key)}`;
+  const wl = weatherLine(wx);
+  html += `<div class="sub">${wl ? `Right now: ${wl}` : "No live weather for this mountain"}</div>`;
 
-  // Current weather: a compact one-liner right under the name, not its own
-  // section down the card -- it's context for everything below, not a result.
-  if (wx) {
-    const bits = [
-      wx.temperature_f != null ? `${wx.temperature_f}°F` : null,
-      wx.wind_mph != null ? `${wx.wind_mph} mph wind` : null,
-      wx.sky_cover_pct != null ? `${wx.sky_cover_pct}% cloud` : null,
-    ].filter(Boolean);
-    if (bits.length) html += `<div class="cap wx-line">${bits.join(" · ")}</div>`;
-  } else {
-    html += `<div class="cap wx-line">No live forecast for this snapshot — score built from snow history + base.</div>`;
+  html += hero(card, key);
+
+  // The "Why" section: the written summary first (longer prose built server-side
+  // with the scoring job, see ski/commentary_rules.py), then factor by factor.
+  const list = over ? [] : pre ? preseasonFactors(card) : card.in_season === false ? [] : factors(card);
+  if (card.commentary || list.length) {
+    const title = over || card.in_season === false || !grade ? "Conditions"
+      : pre ? `Why the early snow gets ${/^[AF]/.test(grade) ? "an" : "a"} ${grade}`
+      : `Why it's ${/^[AF]/.test(grade) ? "an" : "a"} ${grade}`;
+    html += `<div class="sec">${title}</div>`;
+    if (card.commentary) html += `<p class="summary">${escapeHTML(card.commentary)}</p>`;
+    html += factorList(list);
+    if (!pre && !over && ski.grade) html += `<p class="scale-note">${SCALE_NOTE}</p>`;
   }
 
-  html += `${duo(card, key)}
-    <div class="cap" style="margin:2px 0 4px">historical context · ${prof} profile${o.leaning ? ` · leaning ${o.leaning}` : ""}</div>`;
-
-  // The AI one-liner explaining the grade (built server-side with the scoring
-  // job, cached per day -- see ski/commentary.py). Absent off-season or when
-  // the build ran without credentials; the card simply shows nothing then.
-  if (card.commentary)
-    html += `<div class="note commentary">${escapeHTML(card.commentary)}</div>`;
-
-  // Incoming snow: its own emphasized section right below the commentary --
-  // it's the one forward-looking number on an otherwise backward-looking card.
-  // The single biggest window stays pinned as the summary; click to expand the
-  // full 24/48/72h breakout plus the 4-10 day medium-range band.
-  const hs = card.forecast_horizons || [];
-  const mr = ol && ol.medium_range;
-  if (card.forecast || hs.length || mr) {
-    const f = card.forecast;
-    const summary = f
-      ? `<span>next ${f.window_hours}h</span><span>${f.inches}" · ${f.grade}${f.alert ? " ⚠" : ""}</span>`
-      : `<span>incoming snow</span><span>see forecast</span>`;
-    let rows = "";
-    hs.forEach(h => {
-      rows += `<div class="frow"><span>next ${h.horizon_hours}h</span>
-        <span>${h.inches != null ? h.inches + '"' : "—"}${h.percentile != null ? ` · ${h.percentile}th pct` : ""}</span></div>`;
-    });
-    if (mr)
-      rows += `<div class="frow mr"><span>4–${Math.round(mr.horizon_hours / 24)} day range</span>
-        <span>${mr.low_in}–${mr.high_in}"${mr.mid_in != null ? ` · mid ${mr.mid_in}"` : ""}</span></div>`;
-    html += `<div class="forecast-box">
-      <div class="sec-title">Incoming snow</div>
-      ${rows
-        ? `<details class="forecast"><summary class="storm ${f && f.alert ? "is-alert" : ""}">
-             ${summary}<span class="chev" aria-hidden="true">▾</span></summary>
-           <div class="fbreak">${rows}</div></details>`
-        : `<div class="storm ${f && f.alert ? "is-alert" : ""}">${summary}</div>`}
-    </div>`;
-  }
-  if (ol && ol.thaw_index != null && ol.thaw_index >= 0.15) {
-    const bits = [];
-    if (ol.rain_72h_in >= 0.1) bits.push(`${ol.rain_72h_in}" rain`);
-    if (ol.tmax_72h_f > 40) bits.push(`highs to ${ol.tmax_72h_f}°F`);
-    html += `<div class="note warn">⚠ Thaw risk next 72h${bits.length ? ` (${bits.join(", ")})` : ""} — dragging the forecast score.</div>`;
-  }
-  if (ol && ol.refreeze_index != null && ol.refreeze_index >= 0.15)
-    html += `<div class="note warn">🧊 Refrozen crust likely — a recent thaw refroze and hasn't been resurfaced by new snow.</div>`;
-
-  html += `<div class="grid2">
-      ${gradeCell("Season", g.season)}
-      ${gradeCell("Last 30 days", g.in_season)}
-      <div class="cell"><div class="k">Base</div><div class="v">${cond.base_depth != null ? cond.base_depth + '"' : "—"}
-        ${g.base && g.base.grade ? `<small>${g.base.grade}</small>` : ""}</div></div>
-      <div class="cell"><div class="k">Fresh (7d)</div><div class="v">${cond.fresh_7d != null ? cond.fresh_7d + '"' : "—"}</div></div>
-    </div>`;
-
-  html += `<div class="sec">Sub-scores</div>
-    ${subBar("Season to date", card.subscores.season)}
-    ${subBar("Last 30 days", card.subscores.in_season)}
-    ${subBar("Conditions", card.subscores.conditions)}
-    ${subBar("Incoming snow", card.subscores.forecast)}`;
-
-  html += rankBreakdown(key);
-
-  if (card.sources) {
-    const s = card.sources;
-    html += `<div class="cap" style="margin-top:10px;opacity:.72">data: history ${s.history}${s.forecast ? ` · forecast ${s.forecast}` : " · no forecast"}${s.weather ? ` · weather ${s.weather}` : ""}</div>`;
-  }
+  html += warnings(card);
+  html += forecastBlock(card);
+  if (!pre && !over) html += rankBreakdown(key);
+  html += behindTheNumbers(card, key);
 
   el.innerHTML = html;
   el.querySelector(".close").addEventListener("click", close);
   focusSilently(el.querySelector(".close"));
-  const skg = (card.skiability || {}).grade;
-  announce(card.season_over
+  announce(over
     ? `${card.mountain.name}. Season over.`
-    : card.preseason
-    ? `${card.mountain.name}. Not open yet, early-season snow ${card.preseason.grade}.`
-    : `${card.mountain.name}. Skiing right now ${skg || "not scored"}.`);
+    : pre
+    ? `${card.mountain.name}. Not open yet, early-season snow ${pre.grade}.`
+    : `${card.mountain.name}. ${ski.grade ? `${ski.grade}, ${gradeWord(ski.grade) || ""} skiing` : "Not graded"}.`);
 }
 
 // A compact card for a historical date, built from the roster row (no per-date
