@@ -111,7 +111,7 @@ def main() -> None:
     weekly = []
     edge_flips = {"opened_earlier_or_closed_later": 0, "closed_earlier": 0}
     bare_violations = 0
-    pct_moved = 0
+    pct_moved, pct_max, pct_letters = 0, 0.0, 0
     d = first
     while d <= last:
         if d.month in (11, 12, 1, 2, 3, 4, 5):
@@ -122,8 +122,11 @@ def main() -> None:
                 bare_violations += 1
             for part in ("season", "base", "month"):
                 a, b = jo.get(part), jn.get(part)
-                if a is not None and b is not None and a.percentile != b.percentile:
+                if a is not None and b is not None and a.percentile is not None \
+                        and b.percentile is not None and a.percentile != b.percentile:
                     pct_moved += 1
+                    pct_max = max(pct_max, abs(a.percentile - b.percentile))
+                    pct_letters += a.grade != b.grade
             weekly.append((d, jo, jn, g))
         d += timedelta(days=7)
 
@@ -162,7 +165,12 @@ def main() -> None:
             f"- In-season gate flipped closed: {edge_flips['closed_earlier']}",
             f"- Bare ground (0\") turned into snow: {bare_violations}",
             "", "## 4. Invariants", "",
-            f"- Same-station percentile grades (season / base / 30-day) that moved: {pct_moved}",
+            f"- Same-station percentile grades (season / base / 30-day) that moved: {pct_moved} "
+            f"(largest {pct_max:.1f} pts; letter changed on {pct_letters}).",
+            "  A common multiplier can't reorder past seasons, so any move is floating-point",
+            "  tie-breaking between seasons with exactly equal totals: a scale of exactly 2.0",
+            "  (exact in binary) moves none. The raw readings break those ties just as",
+            "  arbitrarily; it is noise of about one season either way, not a bias.",
             f"- Mountains with a station_scale: {[k for k, m in MOUNTAINS.items() if m.get('station_scale')]}",
             ""]
     text = "\n".join(out) + "\n"
