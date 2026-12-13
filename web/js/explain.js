@@ -203,3 +203,83 @@ export function vsOwnHistory(p) {
   const n = Math.round(p);
   return `better than ${n}% of past years here`;
 }
+
+// -- why it ranks below a neighbour --------------------------------------------
+// The regional rank blends absolute inputs, each percentile-ranked across every
+// mountain open right now, with these weights (mirrors config.GLOBAL_SCORE_WEIGHTS;
+// keep in step). Explaining a rank gap = which inputs the higher mountain wins,
+// weighted by how much each counts.
+const RANK_INPUTS = [
+  // [row field, weight, what more of it means, unit formatter]
+  ["abs_base_in",             0.2168, "a deeper base",                v => `${Math.round(v)}"`],
+  ["abs_fresh_in",            0.1899, "more fresh snow lately",       v => `${Math.round(v)}"`],
+  ["abs_quality",             0.1448, "better snow quality",          v => `${Math.round(v)}/100`],
+  ["abs_forecast_in",         0.1200, "more snow on the way",         v => `${Math.round(v)}"`],
+  ["abs_season_in",           0.1085, "more snow this season",        v => `${Math.round(v)}"`],
+  ["abs_vertical_ft",         0.077,  "more vertical drop",           v => `${Math.round(v).toLocaleString()} ft`],
+  ["abs_pct_advanced_expert", 0.077,  "more expert terrain",          v => `${Math.round(v)}% expert`],
+  ["abs_acres",               0.066,  "more skiable terrain",         v => `${Math.round(v).toLocaleString()} acres`],
+];
+const SIZE_FIELDS = new Set(["abs_vertical_ft", "abs_pct_advanced_expert", "abs_acres"]);
+const INCH_FIELDS = new Set(["abs_base_in", "abs_fresh_in", "abs_forecast_in", "abs_season_in"]);
+
+function pctIn(v, pool, field) {
+  const xs = pool.map(m => m[field]).filter(x => x != null);
+  return xs.length ? 100 * xs.filter(x => x < v).length / xs.length : null;
+}
+
+const short = name => String(name).split(",")[0].trim();
+const list = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+
+// `row` ranks below `above` in its region. `pool`: every mountain open now (the
+// population the ranking percentiles are taken over). Returns a factor entry for
+// the card's "why" list, or null when there's nothing honest to say.
+export function rankGap(row, above, leader, pool, regionName) {
+  if (!row || !above || row.regional_score == null || above.regional_score == null) return null;
+  const me = short(row.name), them = short(above.name);
+  const theirs = [], mine = [];
+  for (const [field, w, phrase, fmt] of RANK_INPUTS) {
+    const a = row[field], b = above[field];
+    if (a == null || b == null || a === b) continue;
+    const pa = pctIn(a, pool, field), pb = pctIn(b, pool, field);
+    if (pa == null || pb == null) continue;
+    const gap = w * (pb - pa);                       // >0: counts in their favour
+    // A couple of inches either way is a real input to the ranking, but say so
+    // honestly rather than make 1" vs 0" sound like a dump.
+    const slight = INCH_FIELDS.has(field) && Math.abs(b - a) < 2 ? "slightly " : "";
+    const item = { field, gap, phrase: slight + phrase, them: fmt(b), me: fmt(a) };
+    if (gap >= 1) theirs.push(item);
+    else if (gap <= -1) mine.push(item);
+  }
+  theirs.sort((x, y) => y.gap - x.gap);
+  mine.sort((x, y) => x.gap - y.gap);
+
+  const sentences = [];
+  if (theirs.length) {
+    const top = theirs.slice(0, 2).map(t => `${t.phrase} (${t.them} vs ${t.me})`);
+    sentences.push(`${them} ranks higher because it has ${list(top)}.`);
+  } else {
+    sentences.push(`${them} edges it out on a mix of small differences; the two are close.`);
+  }
+  if (mine.length) {
+    const best = mine[0];
+    const snowWins = theirs.length && !SIZE_FIELDS.has(theirs[0].field);
+    sentences.push(`${me} has ${best.phrase} (${best.me} vs ${best.them})`
+      + (snowWins && SIZE_FIELDS.has(best.field)
+        ? ", but today's snow counts for more of the ranking than mountain size."
+        : ", but not by enough to make up the difference."));
+  }
+  // Rank and letter grade measure different things: the letter is today's skiing
+  // alone, the rank also weighs the season, the forecast and the mountain itself.
+  const order = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D", "F"];
+  const gi = order.indexOf(row.grade), ga = order.indexOf(above.grade);
+  if (gi >= 0 && ga >= 0 && gi < ga)
+    sentences.push(`${me} has the better grade today (${row.grade} vs ${above.grade}), `
+      + "but the ranking also weighs the season so far, the forecast and the mountain itself.");
+  if (leader && leader.key !== above.key)
+    sentences.push(`${short(leader.name)} leads ${regionName}.`);
+  const v = above._miles != null
+    ? `#${above._rank}, ${above._miles} mi away` : `${them} is #${above._rank}`;
+  return { k: `Ranked below ${them}`, tone: "info", v,
+           t: sentences.join(" ") };
+}

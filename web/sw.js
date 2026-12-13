@@ -1,6 +1,6 @@
 // Bump this string any time index.html, css, or js changes.
 // Without a bump, installed instances keep serving the OLD cached shell.
-const CACHE_VERSION = "gladegrade-v7";
+const CACHE_VERSION = "gladegrade-v10";
 
 const SHELL_ASSETS = [
   "./",
