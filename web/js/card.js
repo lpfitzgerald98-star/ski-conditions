@@ -8,7 +8,7 @@ import { loadCard, loadTripPattern } from "./api.js";
 import { colorFor, badgeSVG, naColor, letterFor } from "./grades.js";
 import { state, skiableNow } from "./state.js";
 import { announce, focusSilently } from "./a11y.js";
-import { gradeWord, factors, preseasonFactors, weatherLine, standing, vsOwnHistory } from "./explain.js";
+import { gradeWord, factors, preseasonFactors, weatherLine, standing, vsOwnHistory, rankGap } from "./explain.js";
 import { makeSheet, safeInsets } from "./sheet.js";
 import { followButton } from "./alerts.js";
 
@@ -311,6 +311,22 @@ function behindTheNumbers(card, key) {
   </details>`;
 }
 
+// When another mountain in the region ranks above this one, say why: which of the
+// ranking's inputs it wins (explain.rankGap). Compares with the mountain directly
+// above, so "#3" explains the gap to #2, and names the region leader if different.
+function regionGap(key) {
+  const row = state.byKey[key];
+  if (!row || row.regional_score == null) return null;
+  const region = state.scores
+    .filter(m => m.region === row.region && m.regional_score != null)
+    .sort((a, b) => b.regional_score - a.regional_score);
+  const i = region.findIndex(m => m.key === key);
+  if (i <= 0) return null;
+  const above = { ...region[i - 1], _rank: i };
+  const pool = state.scores.filter(skiableNow);
+  return rankGap(row, above, region[0], pool, regionBlock({}, key).name);
+}
+
 // A one-line explainer of the letter scale, under the "Why" heading.
 const SCALE_NOTE = `Grades run from A+ (best) to F (worst). They're mostly about today's snow: how deep it is, how much is fresh, and what shape the surface is in.`;
 
@@ -331,6 +347,10 @@ function render(card, key) {
   // The "Why" section: the written summary first (longer prose built server-side
   // with the scoring job, see ski/commentary_rules.py), then factor by factor.
   const list = over ? [] : pre ? preseasonFactors(card) : card.in_season === false ? [] : factors(card);
+  if (!pre && !over && card.in_season !== false) {
+    const gap = regionGap(key);
+    if (gap) list.push(gap);
+  }
   if (card.commentary || list.length) {
     const title = over || card.in_season === false || !grade ? "Conditions"
       : pre ? `Why the early snow gets ${/^[AF]/.test(grade) ? "an" : "a"} ${grade}`
