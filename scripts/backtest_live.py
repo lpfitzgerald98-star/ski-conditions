@@ -99,7 +99,7 @@ def _obs(key: str) -> pd.DataFrame:
     m = MOUNTAINS[key]
     st = pipeline.mountain_station(m)
     if st not in _OBS_CACHE:
-        _OBS_CACHE[st] = read_observations(pipeline.DB_PATH, st)
+        _OBS_CACHE[st] = pipeline.mountain_observations(m)
     return _OBS_CACHE[st]
 
 

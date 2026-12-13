@@ -87,6 +87,32 @@ def mountain_station(m: dict) -> str:
     return m[_source(m)["id_field"]]
 
 
+def mountain_observations(m: dict, db_path: str = DB_PATH) -> pd.DataFrame:
+    """A mountain's stored history, as the scorer should see it.
+
+    Normally the station's rows as stored. A mountain with a `station_scale`
+    (config.MOUNTAINS; see Jackson Hole) reads a station that sits below its ski
+    terrain, calibrated against a real on-mountain reference: its snow depth, SWE
+    and new snow are multiplied by that factor here, at read time, so every
+    consumer (letter grade, cover/in-season gates, base display, ranking, trip
+    climatology) sees the same calibrated mountain, while the DB keeps the
+    station's raw values. Density (SWE gain / depth gain) and every same-station
+    percentile are unchanged by a common multiplier, as they should be."""
+    obs = read_observations(db_path, mountain_station(m))
+    return scale_observations(obs, m.get("station_scale"))
+
+
+def scale_observations(obs: pd.DataFrame, scale: float | None) -> pd.DataFrame:
+    """Multiply a frame's snow quantities by `scale` (None/1.0 -> unchanged)."""
+    if not scale or scale == 1.0 or obs is None or obs.empty:
+        return obs
+    obs = obs.copy()
+    for col in ("snow_depth_inches", "swe_inches", "new_snow_24hr"):
+        if col in obs:
+            obs[col] = obs[col] * scale
+    return obs
+
+
 def mountain_terrain(key: str) -> dict:
     """A mountain's static character facts (config.TERRAIN_STATS): vertical_
     drop_ft, skiable_acres, pct_advanced_expert. {} for a key with no entry
@@ -126,6 +152,11 @@ def siting_factor(key: str, obs: pd.DataFrame, wy_start: int, metric: str) -> fl
     clamped. 1.0 (no correction) whenever either side of the ratio is missing:
     no published normal for this resort, or too little station history to
     trust its own annual median."""
+    if MOUNTAINS.get(key, {}).get("station_scale"):
+        # Already calibrated against a measured on-mountain reference (see
+        # mountain_observations); the published-snowfall estimate would stack on
+        # top of it and double-count.
+        return 1.0
     published = SNOWFALL_NORMALS.get(key)
     if not published:
         return 1.0
@@ -207,7 +238,7 @@ def ingest_mountain(key: str, db_path: str = DB_PATH, full: bool = False) -> int
 def grade_mountain(key: str, db_path: str = DB_PATH, as_of: date | None = None) -> SeasonGrade:
     """Compute the season-to-date grade from stored raw observations."""
     m = get_mountain(key)
-    obs = read_observations(db_path, mountain_station(m))
+    obs = mountain_observations(m, db_path)
     return grade_season_to_date(obs, as_of=as_of, metric=mountain_metric(m),
                                 season_start_dowy=mountain_season_start(m),
                                 wy_start_month=mountain_wy_start(m))
@@ -218,7 +249,7 @@ def grade_mountain_month(
 ) -> MonthGrade:
     """Compute the trailing rolling-window ('hot month') grade."""
     m = get_mountain(key)
-    obs = read_observations(db_path, mountain_station(m))
+    obs = mountain_observations(m, db_path)
     return grade_rolling_window(obs, as_of=as_of, window_days=window_days,
                                 metric=mountain_metric(m),
                                 wy_start_month=mountain_wy_start(m))
@@ -230,7 +261,7 @@ def grade_mountain_base(
 ) -> BaseGrade:
     """Grade the current snowpack (depth by default) vs the same date in history."""
     m = get_mountain(key)
-    obs = read_observations(db_path, mountain_station(m))
+    obs = mountain_observations(m, db_path)
     return grade_base(obs, as_of=as_of, field_name=field_name,
                       wy_start_month=mountain_wy_start(m))
 
@@ -249,7 +280,7 @@ def this_season_storms(
     """Biggest storms of the current season, with alert floors adapted to how the
     season is going (lean years lower the bar)."""
     m = get_mountain(key)
-    obs = read_observations(db_path, mountain_station(m))
+    obs = mountain_observations(m, db_path)
     if obs.empty:
         return []
     wy_start = mountain_wy_start(m)
@@ -328,7 +359,7 @@ def mountain_scorecard(
     retro implies offline.
     """
     m = get_mountain(key)
-    obs = read_observations(db_path, mountain_station(m))
+    obs = mountain_observations(m, db_path)
     metric = mountain_metric(m)
     wy_start = mountain_wy_start(m)
     terrain = mountain_terrain(key)
@@ -926,7 +957,7 @@ def weighted_incoming_percentile(
     """
     m = get_mountain(key)
     if obs is None:
-        obs = read_observations(db_path, mountain_station(m))
+        obs = mountain_observations(m, db_path)
     baseline = STORM_THRESHOLDS["grade_baseline_min_inches"]
     acc = total_w = 0.0
     has_snow = False
@@ -966,7 +997,7 @@ def medium_range_percentile(key: str, mr, db_path: str = DB_PATH,
         return None
     m = get_mountain(key)
     if obs is None:
-        obs = read_observations(db_path, mountain_station(m))
+        obs = mountain_observations(m, db_path)
     if obs.empty:
         return None
     window_days = max(1, mr.horizon_hours // 24)
@@ -1016,7 +1047,7 @@ def forecast_incoming_storms(
     """
     m = get_mountain(key)
     if obs is None:
-        obs = read_observations(db_path, mountain_station(m))
+        obs = mountain_observations(m, db_path)
     if outlook is None:
         outlook = fetch_outlook_for_mountain(key)
     if outlook is None:
@@ -1055,7 +1086,7 @@ def retro_incoming_storms(
     """
     m = get_mountain(key)
     if obs is None:
-        obs = read_observations(db_path, mountain_station(m))
+        obs = mountain_observations(m, db_path)
     if obs.empty:
         return []
     season_pct = grade_season_to_date(
@@ -1090,7 +1121,7 @@ def forecast_accuracy(key: str, db_path: str = DB_PATH,
     cols = ["as_of", "horizon_hours", "predicted_inches", "actual_inches",
            "error_inches", "predicted_percentile"]
     m = get_mountain(key)
-    obs = read_observations(db_path, mountain_station(m))
+    obs = mountain_observations(m, db_path)
     log = forecast_log.read_log(db_path, mountain_key=key)
     if log.empty or obs.empty:
         return pd.DataFrame(columns=cols)

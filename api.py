@@ -322,7 +322,7 @@ def _trip_context() -> dict:
                      "region": region_for(m)}
         if station not in clim:
             try:
-                obs = read_observations(DB_PATH, station)
+                obs = pipeline.mountain_observations(m, DB_PATH)
                 src = m.get("data_source", pipeline.DEFAULT_SOURCE)
                 d_prior, d_trust = trip.density_priors(region_for(m), src)
                 p_prior, p_trust = trip.preservation_priors(region_for(m), src)

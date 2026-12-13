@@ -246,6 +246,18 @@ MOUNTAINS = {
         "name": "Jackson Hole, WY",
         "snotel_station": "689:WY:SNTL",
         "snotel_name": "Phillips Bench",
+        # Phillips Bench (8,170 ft) sits off-resort near Teton Pass and reads like
+        # Jackson Hole's Mid-Mountain plot (8,180 ft), while Grand Targhee's SNOTEL
+        # sits at 9,260 ft -- so Jackson was graded on mid-mountain snow. Checked
+        # against the Bridger-Teton Avalanche Center's Rendezvous Bowl study plot
+        # (9,580 ft, on the mountain) on 38 days across four winters (2022-23 to
+        # 2026-27): median snow depth 74" vs Phillips Bench 51.5", a median
+        # day-by-day ratio of 1.42 (spread ~1.2-1.8). Every snow reading from
+        # Phillips Bench is scaled by this before scoring (pipeline.
+        # mountain_observations); the stored data stays raw. Replaces, not stacks
+        # on, the published-snowfall siting factor (pipeline.siting_factor).
+        # Backtest: scripts/backtest_station_scale.py.
+        "station_scale": 1.42,
         "nws_office": "RIW",
         "nws_grid": (40, 144),
         "latitude": 43.5875,

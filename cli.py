@@ -86,7 +86,7 @@ def cmd_report(args: argparse.Namespace) -> int:
         print("  " + base.summary())
 
     # --- Storms this season (adaptive alert floor for how the season is going) ---
-    obs = read_observations(args.db, pipeline.mountain_station(m))
+    obs = pipeline.mountain_observations(m, args.db)
     if not obs.empty:
         season_wy = water_year(as_of)
         print("\nSTORMS THIS SEASON (WY{})".format(season_wy))
@@ -134,7 +134,7 @@ def cmd_report(args: argparse.Namespace) -> int:
 def cmd_analyze(args: argparse.Namespace) -> int:
     """Backtest the curve against real history: per-year grades + calibration + storms."""
     m = pipeline.get_mountain(args.mountain)
-    obs = read_observations(args.db, pipeline.mountain_station(m))
+    obs = pipeline.mountain_observations(m, args.db)
     if obs.empty:
         print("no data -- run `ingest` first", file=sys.stderr)
         return 1

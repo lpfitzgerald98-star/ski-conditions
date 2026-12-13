@@ -294,7 +294,7 @@ def _build_climatology(keys: list[str]) -> tuple[dict[str, dict], dict[str, dict
         station = pipeline.mountain_station(m)
         if station not in clim_by_station:
             try:
-                obs = read_observations(pipeline.DB_PATH, station)
+                obs = pipeline.mountain_observations(m)
                 # Regional literature priors + per-network trust shrink the noisy
                 # measured density/preservation (see ski.trip / config priors).
                 src = m.get("data_source", pipeline.DEFAULT_SOURCE)
