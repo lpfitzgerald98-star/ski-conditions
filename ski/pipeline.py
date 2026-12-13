@@ -43,7 +43,7 @@ from ski.grading import (
     percentile_rank,
     season_adjusted_floor,
 )
-from ski.sources import acis, bcsws, cdec, eccc, nws, openmeteo, snotel
+from ski.sources import acis, bcsws, btac, cdec, eccc, nws, openmeteo, snotel
 
 # ---------------------------------------------------------------------------
 # Historical data sources
@@ -60,6 +60,9 @@ SOURCES = {
     "eccc":   {"fetch": eccc.fetch_station_daily,   "id_field": "eccc_station",    "metric": "new_snow"},
     "bcsws":  {"fetch": bcsws.fetch_station_daily,  "id_field": "bcsws_station",   "metric": "swe_gain"},
     "openmeteo": {"fetch": openmeteo.fetch_station_daily, "id_field": "openmeteo_id", "metric": "new_snow"},
+    # BTAC on-mountain study plots (Jackson Hole). Reported HN24 board snow + HS
+    # depth, no total SWE -> new_snow metric. History ships as a seed file.
+    "btac":   {"fetch": btac.fetch_station_daily,   "id_field": "btac_station",    "metric": "new_snow"},
 }
 DEFAULT_SOURCE = "snotel"
 
@@ -169,7 +172,7 @@ def ingest_mountain(key: str, db_path: str = DB_PATH, full: bool = False) -> int
     """Fetch history for the mountain's station and store raw rows.
 
     Dispatches on `data_source` via the SOURCES registry (SNOTEL / ACIS / CDEC /
-    ECCC / BCSWS / Open-Meteo).
+    ECCC / BCSWS / Open-Meteo / BTAC).
 
     Incremental by default: if the station already has stored observations, only
     the tail from (latest stored date - INGEST_OVERLAP_DAYS) forward is fetched,

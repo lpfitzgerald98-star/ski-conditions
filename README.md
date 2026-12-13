@@ -43,6 +43,8 @@ storms. Two outputs kept deliberately separate:
   CDEC (eastern Sierra) and BC ASWS (interior BC) for SWE; ACIS (US Northeast COOP)
   and ECCC (Canada COOP) for snowfall; and **Open-Meteo ERA5 reanalysis** as a
   global fallback for the Southern Hemisphere (no station network exists there).
+  Jackson Hole reads the Bridger-Teton Avalanche Center's Rendezvous Bowl study
+  plot (`btac`), since no SNOTEL sits on its terrain.
   SWE networks grade on `swe_gain`, snowfall ones on `new_snow`.
 - **Hemisphere-aware (done):** the accumulation water year starts in Oct for the
   Northern Hemisphere and May for the Southern (auto by latitude), so a Jun–Oct
@@ -265,7 +267,8 @@ docs/tuning.md         why the curve/thresholds are what they are
 `MOUNTAINS` covers **113 resorts** across six historical networks. The breakdown
 by `data_source`: **36 SNOTEL** (US West + AK), **54 Open-Meteo** (Europe +
 Southern Hemisphere + Alberta/Banff), **9 ACIS** (US Northeast), **9 ECCC**
-(Canada COOP), **3 BC ASWS** (interior BC), **2 CDEC** (eastern Sierra). Every
+(Canada COOP), **3 BC ASWS** (interior BC), **2 CDEC** (eastern Sierra), and
+**1 BTAC** study plot (Jackson Hole's Rendezvous Bowl). Every
 station-network entry was built from live data, not guesses:
 
 - **Station** — the nearest station in the relevant network, chosen from live

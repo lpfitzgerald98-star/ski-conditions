@@ -19,6 +19,8 @@ the compute path -- change a number here and re-run `report`, no DB migration.
 #   * "acis"   -> NOAA ACIS/COOP, the US Northeast. `acis_sid` (GHCN); no SWE ->
 #     new_snow (daily snowfall) metric.
 #   * "eccc"   -> Environment Canada COOP. `eccc_station` (climate id); new_snow.
+#   * "btac"   -> Bridger-Teton Avalanche Center study plots (Jackson Hole).
+#     `btac_station` "btac:<plot id>"; reported HN24 + depth -> new_snow.
 # NWS is US-only: Canadian (eccc/bcsws) mountains carry no grid and score on
 # history + base alone. NWS grid is (office, gridX, gridY) from
 # https://api.weather.gov/points/<lat>,<lon>.
@@ -244,8 +246,18 @@ MOUNTAINS = {
     # --- Wyoming / Montana / Idaho ---
     "jackson_hole": {
         "name": "Jackson Hole, WY",
-        "snotel_station": "689:WY:SNTL",
-        "snotel_name": "Phillips Bench",
+        # Re-homed 2026-12-13 from SNOTEL "Phillips Bench" (689:WY:SNTL, 8,170 ft,
+        # off-resort near Teton Pass) to the Bridger-Teton Avalanche Center's
+        # Rendezvous Bowl study plot (9,580 ft, ON the mountain; daily since the
+        # 2000-01 winter -- see ski/sources/btac.py). Phillips Bench read like the
+        # resort's Mid-Mountain plot (8,180 ft): over 38 sampled days in four
+        # winters its median depth was 51.5" vs Rendezvous Bowl's 74", so Jackson
+        # graded on mid-mountain snow while Grand Targhee (78") graded near its top.
+        # Fallback if the BTAC feed ever goes away: switch back to
+        # "snotel_station": "689:WY:SNTL" (Phillips Bench), still reporting.
+        "data_source": "btac",
+        "btac_station": "btac:2",
+        "station_name": "Rendezvous Bowl (BTAC study plot)",
         "nws_office": "RIW",
         "nws_grid": (40, 144),
         "latitude": 43.5875,
