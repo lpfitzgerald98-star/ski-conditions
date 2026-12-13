@@ -314,6 +314,18 @@ function behindTheNumbers(card, key) {
 // When another mountain in the region ranks above this one, say why: which of the
 // ranking's inputs it wins (explain.rankGap). Compares with the mountain directly
 // above, so "#3" explains the gap to #2, and names the region leader if different.
+// Mountains this close count as next-door neighbours for the "ranked below" note.
+const NEIGHBOUR_MILES = 60;
+
+function milesBetween(a, b) {
+  if ([a.latitude, a.longitude, b.latitude, b.longitude].some(v => v == null)) return null;
+  const r = x => x * Math.PI / 180;
+  const dLat = r(b.latitude - a.latitude), dLon = r(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2
+    + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
+}
+
 function regionGap(key) {
   const row = state.byKey[key];
   if (!row || row.regional_score == null) return null;
@@ -322,7 +334,15 @@ function regionGap(key) {
     .sort((a, b) => b.regional_score - a.regional_score);
   const i = region.findIndex(m => m.key === key);
   if (i <= 0) return null;
-  const above = { ...region[i - 1], _rank: i };
+  // Compare with a higher-ranked neighbour next door when there is one (Jackson
+  // Hole with Grand Targhee, 15 mi apart), since that's the choice a skier is
+  // actually making; otherwise with the mountain directly above in the region.
+  let j = i - 1, miles = null;
+  region.slice(0, i).forEach((m, n) => {
+    const d = milesBetween(row, m);
+    if (d != null && d <= NEIGHBOUR_MILES && (miles == null || d < miles)) { j = n; miles = d; }
+  });
+  const above = { ...region[j], _rank: j + 1, _miles: miles == null ? null : Math.round(miles) };
   const pool = state.scores.filter(skiableNow);
   return rankGap(row, above, region[0], pool, regionBlock({}, key).name);
 }

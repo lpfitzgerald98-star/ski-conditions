@@ -278,6 +278,8 @@ export function rankGap(row, above, leader, pool, regionName) {
       + "but the ranking also weighs the season so far, the forecast and the mountain itself.");
   if (leader && leader.key !== above.key)
     sentences.push(`${short(leader.name)} leads ${regionName}.`);
-  return { k: `Ranked below ${them}`, tone: "info", v: `${them} is #${above._rank}`,
+  const v = above._miles != null
+    ? `#${above._rank}, ${above._miles} mi away` : `${them} is #${above._rank}`;
+  return { k: `Ranked below ${them}`, tone: "info", v,
            t: sentences.join(" ") };
 }
