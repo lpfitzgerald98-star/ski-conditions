@@ -47,8 +47,15 @@ def _bare_valley_card(key: str, as_of: date) -> dict:
         os.unlink(path)
 
 
-def test_vermont_resorts_are_in_the_snowmaking_set():
-    assert {"stowe", "killington", "sugarbush", "stratton"} <= SNOWMAKING_OPEN
+def test_open_northeast_resorts_are_in_the_snowmaking_set():
+    assert {"stowe", "killington", "sugarbush", "stratton",
+            "sunday_river", "sugarloaf", "whiteface"} <= SNOWMAKING_OPEN
+
+
+def test_newly_added_resort_reads_open_on_a_bare_valley_station():
+    c = _bare_valley_card("sunday_river", date(2026, 12, 12))
+    assert c["in_season"] is True
+    assert c["open_on_snowmaking"] is True
 
 
 def test_open_vermont_resort_on_a_bare_valley_station_reads_open():
@@ -65,8 +72,8 @@ def test_outside_its_season_window_it_still_reads_closed():
 
 
 def test_mountain_not_in_the_set_keeps_the_snow_only_verdict():
-    assert "sunday_river" not in SNOWMAKING_OPEN
-    c = _bare_valley_card("sunday_river", date(2026, 12, 12))
+    assert "wildcat" not in SNOWMAKING_OPEN
+    c = _bare_valley_card("wildcat", date(2026, 12, 12))
     assert c["in_season"] is False
     assert c["open_on_snowmaking"] is False
 

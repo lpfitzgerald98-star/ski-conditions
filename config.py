@@ -2478,7 +2478,11 @@ NO_FIXED_SEASON = {"zermatt"}
 # the hand-curated season_window counts as in season even when the station reads bare.
 # The grade itself still comes from the measured snow, so a thin natural base still
 # grades low; only the "closed" verdict is overridden. Not applied to a stale station.
-SNOWMAKING_OPEN = {"stowe", "killington", "sugarbush", "stratton"}
+# Sunday River, Sugarloaf and Whiteface were also open by Dec 15 2026 on the same bare
+# station reads. Wildcat and Hunter were left out: both were closed that day inside
+# their windows, so the window alone would have shown them open.
+SNOWMAKING_OPEN = {"stowe", "killington", "sugarbush", "stratton",
+                   "sunday_river", "sugarloaf", "whiteface"}
 
 # ---------------------------------------------------------------------------
 # Staleness -- a live grade needs a station that is still reporting
