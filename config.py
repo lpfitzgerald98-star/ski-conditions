@@ -2470,6 +2470,16 @@ SEASON_END_OVERRIDES = {
 # year), so snow alone decides: exempt from both PRESEASON and POST_SEASON.
 NO_FIXED_SEASON = {"zermatt"}
 
+# Open on snowmaking: big Northeast resorts open in November on man-made snow and keep
+# running through thaws, but their ACIS/COOP stations sit in the valley and see only
+# natural snow there. On Dec 12 2026 Stowe, Killington, Sugarbush and Stratton were all
+# open (8-13 trails each) while their stations read 0-1" of base and under 1" of new
+# snow, so IN_SEASON_GATE called all four off-season. For these mountains, a day inside
+# the hand-curated season_window counts as in season even when the station reads bare.
+# The grade itself still comes from the measured snow, so a thin natural base still
+# grades low; only the "closed" verdict is overridden. Not applied to a stale station.
+SNOWMAKING_OPEN = {"stowe", "killington", "sugarbush", "stratton"}
+
 # ---------------------------------------------------------------------------
 # Staleness -- a live grade needs a station that is still reporting
 # ---------------------------------------------------------------------------

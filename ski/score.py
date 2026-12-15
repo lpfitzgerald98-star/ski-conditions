@@ -159,6 +159,17 @@ def is_in_season(cover_depth_inches: float | None,
     return False
 
 
+def open_on_snowmaking(in_season: bool | None, snowmaking: bool,
+                       in_window: bool, stale: bool) -> bool:
+    """Does a snowmaking resort's operating season override a bare station?
+
+    True only when the measured snow would NOT call the mountain in season, the
+    mountain is in config.SNOWMAKING_OPEN, today is inside its season_window, and its
+    station is still reporting. `is_in_season` itself stays purely about snow.
+    """
+    return snowmaking and in_window and not stale and in_season is not True
+
+
 def apply_off_season_cap(value: float | None, in_season: bool | None) -> float | None:
     """Clamp an overall score that has no skiable conditions behind it.
 
