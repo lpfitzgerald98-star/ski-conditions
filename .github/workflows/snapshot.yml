@@ -186,8 +186,13 @@ jobs:
           PUSH_API: ${{ vars.PUSH_API }}
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python scripts/push_alerts.py --previous "$RUNNER_TEMP/prev_scores.json" || echo "snow alerts failed"
+          python scripts/push_alerts.py --previous "$RUNNER_TEMP/prev_scores.json" \
+            --worker-status "$RUNNER_TEMP/worker_status.txt" || echo "snow alerts failed"
+          # An out-of-date push Worker ignores phones' alert settings: keep a
+          # GitHub issue open until it's redeployed (scripts/worker_issue.py).
+          python scripts/worker_issue.py "$RUNNER_TEMP/worker_status.txt" || echo "couldn't update the Worker issue"
           if [ -n "$(git status --porcelain logs/push)" ]; then
             git add logs/push
             git commit -m "Snow alerts: sent log [skip ci]"

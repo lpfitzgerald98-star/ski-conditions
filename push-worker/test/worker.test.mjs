@@ -150,3 +150,11 @@ test("cleanPrefs caps list sizes and drops duplicates", () => {
   assert.deepEqual(cleanPrefs(null).kinds, ["storm", "powder", "grade_a", "opens"]);
   assert.deepEqual(cleanPrefs({ kinds: [] }).kinds, []);
 });
+
+test("the version route says what this deploy supports", async () => {
+  const r = await worker.fetch(new Request("https://w.dev/version"), env());
+  assert.equal(r.status, 200);
+  const v = await r.json();
+  assert.ok(v.version >= 2);
+  assert.deepEqual(v.features, ["prefs", "history"]);
+});

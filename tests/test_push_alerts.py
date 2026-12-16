@@ -269,3 +269,43 @@ def test_a_storm_alert_opens_the_forecast_tab_for_its_window():
     cards = {"alta": {"forecast_horizons": [{"horizon_hours": 48, "inches": 14, "percentile": 96}]}}
     [e] = find_events([row(alert=True)], None, cards)
     assert message([e])["url"].endswith("?top=48&hl=alta")
+
+
+def test_worker_status_reads_the_version_route():
+    import types
+    from push_alerts import worker_status
+
+    def get(code, body=None, boom=False):
+        def _get(url, **kw):
+            if boom:
+                raise OSError("down")
+            assert url.endswith("/version")
+            return types.SimpleNamespace(status_code=code, json=lambda: body)
+        return _get
+    assert worker_status("https://w", get(200, {"version": 2})) == "current"
+    assert worker_status("https://w", get(200, {"version": 1})) == "outdated"
+    assert worker_status("https://w", get(404)) == "outdated"        # deployed before /version existed
+    assert worker_status("https://w", get(500)) == "unreachable"
+    assert worker_status("https://w", get(0, boom=True)) == "unreachable"
+
+
+def test_worker_issue_opens_once_and_closes_when_current():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    import worker_issue
+
+    issues, calls = [], []
+
+    def gh(args):
+        calls.append(args[:2])
+        if args[:2] == ["issue", "list"]:
+            return json.dumps([{"number": n, "title": t, "body": ""} for n, t in issues])
+        if args[:2] == ["issue", "create"]:
+            issues.append((7, args[args.index("--title") + 1]))
+        if args[:2] == ["issue", "close"]:
+            issues.clear()
+        return ""
+    assert worker_issue.sync("outdated", gh) == "opened"
+    assert worker_issue.sync("outdated", gh) == "nothing"       # already open
+    assert worker_issue.sync("unreachable", gh) == "nothing"
+    assert worker_issue.sync("current", gh) == "closed"
+    assert worker_issue.sync("current", gh) == "nothing"
