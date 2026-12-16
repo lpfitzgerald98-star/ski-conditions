@@ -57,6 +57,7 @@ ALSO_LISTED = 2          # runner-up events named in the one notification
 KINDS = ("storm", "powder", "grade_a", "opens")
 DEFAULT_PREFS = {"best": True, "kinds": list(KINDS), "mountains": [], "regions": []}
 HISTORY_DAYS = 150       # the longest cooldown; older history is dropped
+WORKER_VERSION = 2       # push-worker/src/index.js WORKER_VERSION this script needs
 COOLDOWN_DAYS = {"storm": 3, "powder": 1, "opens": 150, "grade_a": 5}
 # Ties between kinds go to the one a skier acts on soonest.
 KIND_RANK = {"powder": 3, "storm": 2, "grade_a": 1, "opens": 0}
@@ -238,6 +239,26 @@ def message(ranked: list[Event], note: str = "") -> dict:
     return {"title": top.title, "body": body, "url": f"{SITE}?top={top.tab}&hl={top.key}", "tag": f"{top.kind}-{top.key}"}
 
 
+def worker_status(api: str, get=None) -> str:
+    """"current", "outdated" (deployed before /version, or an older version) or
+    "unreachable". An outdated Worker ignores phones' settings and history."""
+    if get is None:
+        import requests
+        get = requests.get
+    try:
+        r = get(f"{api}/version", timeout=30)
+    except Exception:  # noqa: BLE001
+        return "unreachable"
+    if r.status_code == 404:
+        return "outdated"
+    if r.status_code != 200:
+        return "unreachable"
+    try:
+        return "current" if int(r.json().get("version", 0)) >= WORKER_VERSION else "outdated"
+    except (ValueError, TypeError, AttributeError):
+        return "unreachable"
+
+
 def trim_history(history: list[dict], today: date) -> list[dict]:
     cutoff = str(today - timedelta(days=HISTORY_DAYS))
     return [h for h in history if h.get("date", "") >= cutoff]
@@ -307,6 +328,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--previous", type=Path, help="the scores file that was live before this build")
     ap.add_argument("--today", type=date.fromisoformat, default=date.today())
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--worker-status", type=Path,
+                    help="write the live Worker's status (current/outdated/unreachable) here")
     args = ap.parse_args(argv)
 
     rows = json.loads(args.scores.read_text())
@@ -323,6 +346,15 @@ def main(argv: list[str] | None = None) -> int:
             if path.exists():
                 cards[r["key"]] = json.loads(path.read_text())
 
+    api, token, key = (os.environ.get(v) for v in ("PUSH_API", "PUSH_ADMIN_TOKEN", "VAPID_PRIVATE_KEY"))
+    if api:
+        status = worker_status(api.rstrip("/"))
+        print({"current": "push Worker: up to date (phone settings in use)",
+               "outdated": "push Worker: OUT OF DATE -- phone settings are ignored until it's redeployed",
+               "unreachable": "push Worker: couldn't check its version"}[status])
+        if args.worker_status:
+            args.worker_status.write_text(status)
+
     ranked = rank(find_events(rows, previous, cards))
     if not ranked:
         print("no alert-worthy events")
@@ -332,7 +364,6 @@ def main(argv: list[str] | None = None) -> int:
         msg = message([preview.lead, *preview.others])
         print(f"best anywhere: {msg['title']} -- {msg['body']}")
 
-    api, token, key = (os.environ.get(v) for v in ("PUSH_API", "PUSH_ADMIN_TOKEN", "VAPID_PRIVATE_KEY"))
     if args.dry_run or not (api and token and key):
         print("not sent (dry run, or push isn't configured yet)")
         return 0

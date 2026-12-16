@@ -19,6 +19,9 @@ const PUSH_HOSTS = [
   /^updates\.push\.services\.mozilla\.com$/,
   /\.notify\.windows\.com$/,
 ];
+// Bump when the routes or stored fields change; scripts/push_alerts.py expects it.
+export const WORKER_VERSION = 2;
+const FEATURES = ["prefs", "history"];
 const MAX_BODY_BYTES = 8192;
 const KINDS = ["storm", "powder", "grade_a", "opens"];
 const MAX_MOUNTAINS = 60;
@@ -100,6 +103,10 @@ export default {
     const headers = cors(env);
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+
+    if (request.method === "GET" && url.pathname === "/version") {
+      return json({ version: WORKER_VERSION, features: FEATURES }, 200, headers);
+    }
 
     if (request.method === "POST" && url.pathname === "/subscribe") {
       const body = await readBody(request);
