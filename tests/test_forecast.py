@@ -33,12 +33,15 @@ def test_phase_full_credit_when_cold():
 
 
 def test_phase_zero_credit_when_warm():
-    assert phase_adjusted_snow_in(10.0, 40.0) == 0.0
+    assert phase_adjusted_snow_in(10.0, 42.0) == 0.0
+    assert phase_adjusted_snow_in(10.0, 50.0) == 0.0
 
 
 def test_phase_partial_credit_between():
-    # snow_full=32, rain_full=38 -> 35F is the midpoint -> half credit
-    assert phase_adjusted_snow_in(10.0, 35.0) == 5.0
+    # snow_full=34, rain_full=42 -> 38F is the midpoint -> half credit
+    assert phase_adjusted_snow_in(10.0, 38.0) == 5.0
+    # 2026-12 research: windows peaking at 35-38F got as much snow as cold ones
+    assert phase_adjusted_snow_in(10.0, 34.0) == 10.0
 
 
 def test_phase_missing_temp_is_full_credit():
@@ -87,14 +90,14 @@ def test_weighted_percentile_blends_horizons_and_derates_warm_ones():
         outlook = Outlook(
             provider="test",
             snow_in={24: 12.0, 48: 12.0, 72: 20.0},
-            tmax_by_window={24: 15.0, 48: 20.0, 72: 40.0},  # 72h is rain-warm
+            tmax_by_window={24: 15.0, 48: 20.0, 72: 44.0},  # 72h is rain-warm
         )
         pct, has_snow, per_horizon = weighted_incoming_percentile(key, outlook, db_path)
         assert has_snow is True
         assert pct is not None
         by_hz = {p["horizon_hours"]: p for p in per_horizon}
         assert by_hz[24]["predicted_inches"] == 12.0          # cold -> full credit
-        assert by_hz[72]["predicted_inches"] == 0.0            # 40F -> derated to 0
+        assert by_hz[72]["predicted_inches"] == 0.0            # 44F -> derated to 0
         assert by_hz[24]["predicted_percentile"] is not None
     finally:
         os.remove(db_path)
@@ -309,7 +312,8 @@ def test_storm_alert_uses_the_same_temperature_check_as_the_score():
         _seed_station(db_path, station)
         warm = Outlook(provider="test", snow_in={24: 18.0, 72: 18.0},
                        tmax_by_window={24: 41.0, 72: 41.0})
-        assert all(s.total_inches == 0.0 and not s.alert
+        # 41F keeps 1/8 credit since the 2026-12 cutoff change: 18" -> 2.25"
+        assert all(s.total_inches == 2.25 and not s.alert
                    for s in forecast_incoming_storms(key, db_path, outlook=warm))
         cold = Outlook(provider="test", snow_in={24: 18.0, 72: 18.0},
                        tmax_by_window={24: 28.0, 72: 28.0})

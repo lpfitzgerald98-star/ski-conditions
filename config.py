@@ -2712,8 +2712,21 @@ MEDIUM_RANGE = {
 # docs/tuning.md for the numbers). Terrain held at exactly 0.22 (decision above);
 # the freed 0.0413 went proportionally to base/fresh/season/quality only.
 # Re-check against REAL logged forecasts in the Dec 15 forecast-check report.
-GLOBAL_SCORE_WEIGHTS = {"base": 0.2168, "fresh": 0.1899, "season": 0.1085,
-                        "forecast": 0.1200, "quality": 0.1448,
+#
+# BASE UP, FRESH DOWN (2026-12-16, docs/research/deepdive-2026-12.md). Point-in-
+# time backtest, 368 dates (1st + 15th of Dec-Mar, 1980-2026), rank vs realised
+# next-7-day skiability: the board scored rho 0.673, base depth ALONE 0.775 and
+# fresh snow alone 0.121 -- fresh snow says little about the next week. Tested
+# three steps from fresh toward base (condition total held at 0.66, terrain and
+# forecast untouched); chose the middle one: rho 0.673 -> 0.747 overall, 0.659 ->
+# 0.746 on held-out 2022-26 seasons (31 of 32 dates better), better in every
+# region (Northeast 0.27 -> 0.38, Colorado 0.36 -> 0.48, PNW 0.38 -> 0.47, Utah
+# 0.41 -> 0.54) but Alberta (flat). It keeps powder visible: 25% of the board's
+# top 10 are also top-10 for fresh snow (was 30%; base-only is 24%). The full
+# refit (base 0.58, fresh 0.03) scored 0.78 but would stop surfacing powder, and
+# the outcome itself leans on base depth, so it was not adopted.
+GLOBAL_SCORE_WEIGHTS = {"base": 0.34, "fresh": 0.10, "season": 0.08,
+                        "forecast": 0.1200, "quality": 0.14,
                         "vertical": 0.077, "difficulty": 0.077, "acreage": 0.066}
 # Seasonal forecast weight (built 2026-10-15, OFF until real-forecast evidence).
 # A storm matters more on thin early-season bases than on a settled midwinter
@@ -2922,13 +2935,21 @@ COMPARABLE_FRESH_WINDOW_DAYS = 3
 # Temperature-based precip-phase correction. A provider's forecast snowfall is
 # already phase-classified at ITS OWN grid point, which can sit below a resort's
 # actual elevation -- so this is a second, conservative check using the forecast
-# temperature itself: forecast precip at 38F is rain, not powder, full stop,
-# regardless of what the provider's own snow/rain split said.
+# temperature itself, regardless of what the provider's own snow/rain split said.
 # Full credit as snow at/below `snow_full_f`; zero credit (all rain) at/above
 # `rain_full_f`; linear between. Missing temp -> full credit (unknown != warm).
+#
+# 32/38 -> 34/42 (2026-12-16, docs/research/deepdive-2026-12.md). The check uses
+# the WARMEST hour of the window, and snow mostly falls in the colder ones: over
+# 40k logged forecasts (Jul-Dec 2026), windows forecast at 38-41F still got 75-
+# 110% of the snow cold (<=32F) windows got, and 35-38F windows got as much as
+# cold ones -- yet 32/38 counted them as 0-20%. Only above 41F does snow really
+# stop (5% of the cold rate). NWS tapers sooner than Open-Meteo (24h, 38-41F:
+# 33% vs 80% of the cold rate), so 42F is the conservative end: a 41F high now
+# keeps 1/8 credit (the 2026-11-17 Snowbird 18" -> 2", still no storm alert).
 PRECIP_PHASE = {
-    "snow_full_f": 32,
-    "rain_full_f": 38,
+    "snow_full_f": 34,
+    "rain_full_f": 42,
 }
 
 # On-disk SQLite location. Defaults to this project directory so the CLI and API
