@@ -1,0 +1,46 @@
+# TEMPORARY (2026-12-16): runs scripts/research_deepdive.py against the cached
+# observation DB and commits docs/research/deepdive-2026-12.{md,json} back to this
+# branch. Runs only on this branch, deploys nothing. Delete before merging.
+name: Research deep dive (temporary)
+
+on:
+  push:
+    branches: [claude/modest-cannon-g56rgj]
+    paths: [scripts/research_deepdive.py, .github/workflows/research-deepdive.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: research-deepdive
+  cancel-in-progress: true
+
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install pandas numpy requests
+      - name: Restore observation DB cache (read-only)
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: ski-db-none
+          restore-keys: |
+            ski-db-
+      - name: Restore prediction logs from the repo
+        run: python scripts/sync_logs.py import
+      - name: Run the deep dive
+        run: python scripts/research_deepdive.py
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add docs/research
+          git commit -m "Research deep dive results [skip ci]" || exit 0
+          git pull --rebase --quiet && git push
