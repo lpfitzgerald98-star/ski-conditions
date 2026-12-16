@@ -309,3 +309,29 @@ def test_worker_issue_opens_once_and_closes_when_current():
     assert worker_issue.sync("unreachable", gh) == "nothing"
     assert worker_issue.sync("current", gh) == "closed"
     assert worker_issue.sync("current", gh) == "nothing"
+
+
+def test_a_phone_without_history_starts_from_the_shared_log_once_the_worker_is_current(monkeypatch, tmp_path):
+    import types
+    import push_alerts
+
+    log = tmp_path / "sent.csv"
+    push_alerts.append_log([{"date": "2026-12-10", "kind": "powder", "key": "alta", "sent_to": 1}], log)
+    monkeypatch.setattr(push_alerts.read_log, "__defaults__", (log,))
+    puts = {}
+
+    class Resp:
+        ok, status_code = True, 200
+        def json(self):
+            return [{"id": "a" * 32, "endpoint": "https://fcm.googleapis.com/1", "keys": {}}]
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setitem(sys.modules, "requests", types.SimpleNamespace(
+        get=lambda *a, **k: Resp(), delete=lambda *a, **k: Resp(),
+        put=lambda url, json=None, **k: puts.__setitem__(url, json["history"]) or Resp()))
+    monkeypatch.setitem(sys.modules, "pywebpush", types.SimpleNamespace(
+        webpush=lambda *a, **kw: None, WebPushException=Exception))
+    push_alerts.send(three_powder_days(), "https://w.dev", "t", "k", TODAY, worker_current=True)
+    [history] = puts.values()
+    assert [(h["key"], h["why"]) for h in history] == [("alta", "best"), ("mammoth", "best")]

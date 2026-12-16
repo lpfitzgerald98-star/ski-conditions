@@ -264,7 +264,8 @@ def trim_history(history: list[dict], today: date) -> list[dict]:
     return [h for h in history if h.get("date", "") >= cutoff]
 
 
-def send(ranked: list[Event], api: str, token: str, vapid_key: str, today: date) -> list[dict]:
+def send(ranked: list[Event], api: str, token: str, vapid_key: str, today: date,
+         worker_current: bool = False) -> list[dict]:
     """Send each phone its own notification; record it in that phone's history and
     drop phones whose subscription is gone. Returns sent.csv rows (one per lead event)."""
     import requests
@@ -275,15 +276,18 @@ def send(ranked: list[Event], api: str, token: str, vapid_key: str, today: date)
     subs.raise_for_status()
     subs = subs.json()
     print(f"{len(subs)} phone(s) subscribed")
-    # A Worker not yet redeployed with settings support returns no history and
-    # can't store it: fall back to the shared sent log, so cooldowns still hold.
+    # A phone with no stored history yet (subscribed before history existed, or
+    # the Worker is out of date) starts from the shared sent log: until now every
+    # phone got the same alerts, so that log is its history. Once the Worker is
+    # current that history is saved with the phone; an old Worker can't store it.
     shared = [{**r, "why": "best"} for r in read_log()]
     leads: dict[tuple[str, str], int] = {}
     skipped = gone = failed = 0
     for s in subs:
         prefs = prefs_of(s)
-        stored = "history" in s
-        history = (s.get("history") or []) if stored else shared
+        has_own = "history" in s
+        history = (s.get("history") or []) if has_own else shared
+        stored = has_own or worker_current
         c = choose(ranked, prefs, history, today)
         if c is None:
             skipped += 1
@@ -367,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run or not (api and token and key):
         print("not sent (dry run, or push isn't configured yet)")
         return 0
-    sent = send(ranked, api.rstrip("/"), token, key, args.today)
+    sent = send(ranked, api.rstrip("/"), token, key, args.today, worker_current=(status == "current"))
     if sent:
         append_log(sent)
     return 0
