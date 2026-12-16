@@ -36,6 +36,25 @@ Worker with a KV store, and it runs on Cloudflare's free plan.
 3. Put the two public values it prints into `web/js/config.js` (`PUSH_API`,
    `VAPID_PUBLIC_KEY`). The bell appears once both are set.
 
+## Deploying changes
+
+Merging a change under `push-worker/` to main deploys it automatically
+(`.github/workflows/push-worker-deploy.yml`), once this one-time setup is done:
+
+1. In Cloudflare: **My Profile → API Tokens → Create Token**, use the
+   **Edit Cloudflare Workers** template, and create it.
+2. In GitHub: **Settings → Secrets and variables → Actions → New repository
+   secret**, name `CLOUDFLARE_API_TOKEN`, paste the token. (Only if the token can
+   see more than one Cloudflare account, also add `CLOUDFLARE_ACCOUNT_ID`.)
+3. **Actions → Deploy push Worker → Run workflow** deploys the current code now.
+
+Without the secret, deploy by hand: `npx wrangler login && npx wrangler deploy`
+from this folder, or paste `src/index.js` into the Cloudflare dashboard's editor.
+
+Every site build checks the live Worker (`GET /version`). If it's out of date,
+the build log says so and an issue named "Snow alerts: the push Worker needs
+redeploying" opens; it closes itself once the Worker is current.
+
 ## Tests
 
 ```
