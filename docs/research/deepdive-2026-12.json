@@ -374,6 +374,156 @@
         }
       }
     },
+    "rain_snow_cutoff_by_provider": {
+      "NWS 24h": {
+        "<=32F": {
+          "n": 375,
+          "mean_pred": 1.27,
+          "mean_actual": 1.01,
+          "share_actual_ge_2in": 0.213,
+          "share_actual_ge_6in": 0.056
+        },
+        "32-35F": {
+          "n": 113,
+          "mean_pred": 0.74,
+          "mean_actual": 1.07,
+          "share_actual_ge_2in": 0.212,
+          "share_actual_ge_6in": 0.071
+        },
+        "35-38F": {
+          "n": 98,
+          "mean_pred": 0.15,
+          "mean_actual": 0.72,
+          "share_actual_ge_2in": 0.122,
+          "share_actual_ge_6in": 0.041
+        },
+        "38-41F": {
+          "n": 79,
+          "mean_pred": 0.0,
+          "mean_actual": 0.33,
+          "share_actual_ge_2in": 0.076,
+          "share_actual_ge_6in": 0.013
+        },
+        ">41F": {
+          "n": 873,
+          "mean_pred": 0.0,
+          "mean_actual": 0.06,
+          "share_actual_ge_2in": 0.008,
+          "share_actual_ge_6in": 0.003
+        }
+      },
+      "Open-Meteo 24h": {
+        "<=32F": {
+          "n": 934,
+          "mean_pred": 1.0,
+          "mean_actual": 0.98,
+          "share_actual_ge_2in": 0.153,
+          "share_actual_ge_6in": 0.033
+        },
+        "32-35F": {
+          "n": 527,
+          "mean_pred": 0.95,
+          "mean_actual": 1.11,
+          "share_actual_ge_2in": 0.156,
+          "share_actual_ge_6in": 0.053
+        },
+        "35-38F": {
+          "n": 634,
+          "mean_pred": 0.2,
+          "mean_actual": 1.12,
+          "share_actual_ge_2in": 0.158,
+          "share_actual_ge_6in": 0.043
+        },
+        "38-41F": {
+          "n": 599,
+          "mean_pred": 0.0,
+          "mean_actual": 0.79,
+          "share_actual_ge_2in": 0.105,
+          "share_actual_ge_6in": 0.038
+        },
+        ">41F": {
+          "n": 6483,
+          "mean_pred": 0.0,
+          "mean_actual": 0.05,
+          "share_actual_ge_2in": 0.007,
+          "share_actual_ge_6in": 0.002
+        }
+      },
+      "NWS 72h": {
+        "<=32F": {
+          "n": 172,
+          "mean_pred": 2.96,
+          "mean_actual": 2.97,
+          "share_actual_ge_2in": 0.512,
+          "share_actual_ge_6in": 0.169
+        },
+        "32-35F": {
+          "n": 115,
+          "mean_pred": 2.16,
+          "mean_actual": 3.22,
+          "share_actual_ge_2in": 0.548,
+          "share_actual_ge_6in": 0.209
+        },
+        "35-38F": {
+          "n": 91,
+          "mean_pred": 0.46,
+          "mean_actual": 3.16,
+          "share_actual_ge_2in": 0.429,
+          "share_actual_ge_6in": 0.231
+        },
+        "38-41F": {
+          "n": 72,
+          "mean_pred": 0.0,
+          "mean_actual": 2.56,
+          "share_actual_ge_2in": 0.375,
+          "share_actual_ge_6in": 0.167
+        },
+        ">41F": {
+          "n": 695,
+          "mean_pred": 0.0,
+          "mean_actual": 0.34,
+          "share_actual_ge_2in": 0.042,
+          "share_actual_ge_6in": 0.019
+        }
+      },
+      "Open-Meteo 72h": {
+        "<=32F": {
+          "n": 490,
+          "mean_pred": 2.64,
+          "mean_actual": 2.61,
+          "share_actual_ge_2in": 0.347,
+          "share_actual_ge_6in": 0.108
+        },
+        "32-35F": {
+          "n": 402,
+          "mean_pred": 2.1,
+          "mean_actual": 3.01,
+          "share_actual_ge_2in": 0.405,
+          "share_actual_ge_6in": 0.129
+        },
+        "35-38F": {
+          "n": 525,
+          "mean_pred": 0.79,
+          "mean_actual": 3.87,
+          "share_actual_ge_2in": 0.465,
+          "share_actual_ge_6in": 0.198
+        },
+        "38-41F": {
+          "n": 592,
+          "mean_pred": 0.0,
+          "mean_actual": 3.03,
+          "share_actual_ge_2in": 0.358,
+          "share_actual_ge_6in": 0.164
+        },
+        ">41F": {
+          "n": 6999,
+          "mean_pred": 0.0,
+          "mean_actual": 0.38,
+          "share_actual_ge_2in": 0.045,
+          "share_actual_ge_6in": 0.015
+        }
+      }
+    },
     "bias_correction_oos": {
       "split_date": "2026-10-01",
       "by_group": {
@@ -798,8 +948,8 @@
         "n_dates": 368,
         "delta_vs_model": 0.102,
         "ci95": [
-          0.095,
-          0.111
+          0.094,
+          0.11
         ],
         "dates_better": 341,
         "dates_worse": 27
@@ -831,7 +981,7 @@
         "n_dates": 368,
         "delta_vs_model": 0.173,
         "ci95": [
-          0.166,
+          0.167,
           0.179
         ],
         "dates_better": 368,
@@ -842,11 +992,44 @@
         "n_dates": 368,
         "delta_vs_model": 0.107,
         "ci95": [
-          0.1,
+          0.099,
           0.115
         ],
         "dates_better": 353,
         "dates_worse": 15
+      },
+      "cand_small (b.28 f.14 s.10 q.14)": {
+        "mean_rho": 0.721,
+        "n_dates": 368,
+        "delta_vs_model": 0.048,
+        "ci95": [
+          0.045,
+          0.051
+        ],
+        "dates_better": 357,
+        "dates_worse": 11
+      },
+      "cand_mid (b.34 f.10 s.08 q.14)": {
+        "mean_rho": 0.747,
+        "n_dates": 368,
+        "delta_vs_model": 0.074,
+        "ci95": [
+          0.069,
+          0.079
+        ],
+        "dates_better": 354,
+        "dates_worse": 14
+      },
+      "cand_big (b.40 f.08 s.06 q.12)": {
+        "mean_rho": 0.761,
+        "n_dates": 368,
+        "delta_vs_model": 0.088,
+        "ci95": [
+          0.083,
+          0.094
+        ],
+        "dates_better": 356,
+        "dates_worse": 12
       }
     },
     "train": {
@@ -877,7 +1060,7 @@
         "n_dates": 336,
         "delta_vs_model": -0.55,
         "ci95": [
-          -0.574,
+          -0.575,
           -0.524
         ],
         "dates_better": 3,
@@ -889,7 +1072,7 @@
         "delta_vs_model": 0.224,
         "ci95": [
           0.214,
-          0.234
+          0.235
         ],
         "dates_better": 335,
         "dates_worse": 1
@@ -915,6 +1098,39 @@
         ],
         "dates_better": 322,
         "dates_worse": 14
+      },
+      "cand_small (b.28 f.14 s.10 q.14)": {
+        "mean_rho": 0.722,
+        "n_dates": 336,
+        "delta_vs_model": 0.047,
+        "ci95": [
+          0.044,
+          0.05
+        ],
+        "dates_better": 326,
+        "dates_worse": 10
+      },
+      "cand_mid (b.34 f.10 s.08 q.14)": {
+        "mean_rho": 0.747,
+        "n_dates": 336,
+        "delta_vs_model": 0.073,
+        "ci95": [
+          0.067,
+          0.078
+        ],
+        "dates_better": 323,
+        "dates_worse": 13
+      },
+      "cand_big (b.40 f.08 s.06 q.12)": {
+        "mean_rho": 0.761,
+        "n_dates": 336,
+        "delta_vs_model": 0.087,
+        "ci95": [
+          0.081,
+          0.093
+        ],
+        "dates_better": 325,
+        "dates_worse": 11
       }
     },
     "test": {
@@ -934,7 +1150,7 @@
         "n_dates": 32,
         "delta_vs_model": 0.116,
         "ci95": [
-          0.089,
+          0.088,
           0.146
         ],
         "dates_better": 30,
@@ -946,7 +1162,7 @@
         "delta_vs_model": -0.579,
         "ci95": [
           -0.658,
-          -0.495
+          -0.5
         ],
         "dates_better": 0,
         "dates_worse": 32
@@ -956,8 +1172,8 @@
         "n_dates": 32,
         "delta_vs_model": 0.229,
         "ci95": [
-          0.19,
-          0.267
+          0.193,
+          0.264
         ],
         "dates_better": 31,
         "dates_worse": 1
@@ -967,7 +1183,7 @@
         "n_dates": 32,
         "delta_vs_model": 0.172,
         "ci95": [
-          0.15,
+          0.149,
           0.195
         ],
         "dates_better": 32,
@@ -979,7 +1195,40 @@
         "delta_vs_model": 0.122,
         "ci95": [
           0.095,
-          0.154
+          0.15
+        ],
+        "dates_better": 31,
+        "dates_worse": 1
+      },
+      "cand_small (b.28 f.14 s.10 q.14)": {
+        "mean_rho": 0.717,
+        "n_dates": 32,
+        "delta_vs_model": 0.058,
+        "ci95": [
+          0.044,
+          0.073
+        ],
+        "dates_better": 31,
+        "dates_worse": 1
+      },
+      "cand_mid (b.34 f.10 s.08 q.14)": {
+        "mean_rho": 0.746,
+        "n_dates": 32,
+        "delta_vs_model": 0.087,
+        "ci95": [
+          0.067,
+          0.109
+        ],
+        "dates_better": 31,
+        "dates_worse": 1
+      },
+      "cand_big (b.40 f.08 s.06 q.12)": {
+        "mean_rho": 0.76,
+        "n_dates": 32,
+        "delta_vs_model": 0.101,
+        "ci95": [
+          0.078,
+          0.126
         ],
         "dates_better": 31,
         "dates_worse": 1
@@ -992,7 +1241,10 @@
         "fresh_only": 0.14,
         "persistence": 0.864,
         "model+persistence": 0.824,
-        "refit": 0.776
+        "refit": 0.776,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.715,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.742,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.757
       },
       "1": {
         "model": 0.671,
@@ -1000,7 +1252,10 @@
         "fresh_only": 0.091,
         "persistence": 0.921,
         "model+persistence": 0.858,
-        "refit": 0.794
+        "refit": 0.794,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.726,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.755,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.772
       },
       "2": {
         "model": 0.667,
@@ -1008,7 +1263,10 @@
         "fresh_only": 0.112,
         "persistence": 0.912,
         "model+persistence": 0.855,
-        "refit": 0.781
+        "refit": 0.781,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.717,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.744,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.759
       },
       "3": {
         "model": 0.687,
@@ -1016,7 +1274,10 @@
         "fresh_only": 0.139,
         "persistence": 0.893,
         "model+persistence": 0.846,
-        "refit": 0.769
+        "refit": 0.769,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.727,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.747,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.756
       }
     },
     "regional": {
@@ -1024,85 +1285,127 @@
         "n": 9263,
         "model": 0.645,
         "base_only": 0.667,
-        "persistence": 0.883
+        "persistence": 0.883,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.678,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.691,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.695
       },
       "Pacific Northwest": {
         "n": 2013,
         "model": 0.375,
         "base_only": 0.625,
-        "persistence": 0.804
+        "persistence": 0.804,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.434,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.471,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.504
       },
       "Colorado": {
         "n": 3262,
         "model": 0.362,
         "base_only": 0.562,
-        "persistence": 0.933
+        "persistence": 0.933,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.435,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.481,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.506
       },
       "Northern Europe": {
         "n": 1985,
         "model": 0.486,
         "base_only": 0.653,
-        "persistence": 0.919
+        "persistence": 0.919,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.546,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.583,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.604
       },
       "British Columbia": {
         "n": 1899,
         "model": 0.765,
         "base_only": 0.798,
-        "persistence": 0.934
+        "persistence": 0.934,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.786,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.796,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.8
       },
       "Eastern Canada": {
         "n": 755,
         "model": 0.541,
         "base_only": 0.609,
-        "persistence": 0.854
+        "persistence": 0.854,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.576,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.59,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.593
       },
       "New Zealand": {
         "n": 371,
         "model": 0.691,
         "base_only": 0.864,
-        "persistence": 0.89
+        "persistence": 0.89,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.764,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.797,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.811
       },
       "Japan": {
         "n": 1395,
         "model": 0.472,
         "base_only": 0.523,
-        "persistence": 0.91
+        "persistence": 0.91,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.498,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.507,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.514
       },
       "Northern Rockies": {
         "n": 2160,
         "model": 0.474,
         "base_only": 0.719,
-        "persistence": 0.913
+        "persistence": 0.913,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.541,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.58,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.611
       },
       "Tahoe & Sierra": {
         "n": 1852,
         "model": 0.559,
         "base_only": 0.682,
-        "persistence": 0.834
+        "persistence": 0.834,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.602,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.623,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.638
       },
       "Alberta": {
         "n": 1594,
         "model": 0.477,
         "base_only": 0.456,
-        "persistence": 0.933
+        "persistence": 0.933,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.48,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.479,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.477
       },
       "South America": {
         "n": 178,
         "model": 0.816,
         "base_only": 0.955,
-        "persistence": 0.955
+        "persistence": 0.955,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.88,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.909,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.919
       },
       "Northeast": {
         "n": 1957,
         "model": 0.268,
         "base_only": 0.614,
-        "persistence": 0.725
+        "persistence": 0.725,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.326,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.378,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.417
       },
       "Utah": {
         "n": 1987,
         "model": 0.406,
         "base_only": 0.579,
-        "persistence": 0.882
+        "persistence": 0.882,
+        "cand_small (b.28 f.14 s.10 q.14)": 0.484,
+        "cand_mid (b.34 f.10 s.08 q.14)": 0.535,
+        "cand_big (b.40 f.08 s.06 q.12)": 0.565
       }
     },
     "refit_weights": {
@@ -1117,6 +1420,14 @@
       "season": 0.1085,
       "quality": 0.1448
     },
-    "refit_train_rho": 0.78
+    "refit_train_rho": 0.78,
+    "powder_overlap_top10": {
+      "model": 0.304,
+      "base_only": 0.242,
+      "cand_small (b.28 f.14 s.10 q.14)": 0.275,
+      "cand_mid (b.34 f.10 s.08 q.14)": 0.247,
+      "cand_big (b.40 f.08 s.06 q.12)": 0.238,
+      "refit": 0.225
+    }
   }
 }
