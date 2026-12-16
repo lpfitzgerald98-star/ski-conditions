@@ -112,7 +112,11 @@ def forecast_skill(db_path, since: date, until: date) -> dict:
 def _corr(x: pd.Series, y: pd.Series, method: str):
     if len(x) < 3 or x.nunique() < 2 or y.nunique() < 2:
         return None
-    return round(float(x.corr(y, method=method)), 3)
+    # Spearman is Pearson on the ranks (ties averaged, as scipy does). Done by hand
+    # because pandas' method="spearman" imports scipy, which the CI job doesn't install.
+    if method == "spearman":
+        x, y = x.rank(), y.rank()
+    return round(float(x.corr(y)), 3)
 
 
 # --- 2 + 3. rank value on the live board --------------------------------------
