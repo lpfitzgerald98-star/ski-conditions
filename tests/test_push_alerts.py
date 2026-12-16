@@ -30,10 +30,10 @@ def kinds(events):
 
 def test_a_storm_alert_becomes_a_storm_event():
     cards = {"alta": {"forecast_horizons": [{"horizon_hours": 24, "inches": 8, "percentile": 92},
-                                            {"horizon_hours": 72, "inches": 22, "percentile": 97}]}}
+                                            {"horizon_hours": 72, "inches": 24, "percentile": 97}]}}
     [e] = find_events([row(alert=True)], None, cards)
     assert e.kind == "storm"
-    assert '22" forecast in the next 72 hours' in e.body and "top 3%" in e.body
+    assert '24" forecast in the next 72 hours' in e.body and "top 3%" in e.body
 
 
 def test_powder_needs_the_mountains_own_24h_floor():
@@ -77,7 +77,7 @@ def test_the_same_event_isnt_resent_within_its_cooldown():
     assert pick(events, [{"date": "2026-12-10", "kind": "powder", "key": "alta"}], TODAY) == []
     assert pick(events, [{"date": "2026-12-09", "kind": "powder", "key": "alta"}], TODAY) != []
     storm = find_events([row(alert=True)], None,
-                        {"alta": {"forecast_horizons": [{"horizon_hours": 24, "inches": 10, "percentile": 95}]}})
+                        {"alta": {"forecast_horizons": [{"horizon_hours": 24, "inches": 13, "percentile": 95}]}})
     assert storm
     assert pick(storm, [{"date": "2026-12-08", "kind": "storm", "key": "alta"}], TODAY) == []
     assert pick(storm, [{"date": "2026-12-07", "kind": "storm", "key": "alta"}], TODAY) != []
@@ -257,12 +257,14 @@ def test_a_storm_needs_the_mountains_floor_and_top_decile():
     def ev(inches, pct, hours=24):
         cards = {"alta": {"forecast_horizons": [{"horizon_hours": hours, "inches": inches, "percentile": pct}]}}
         return find_events([row(alert=True)], None, cards)
-    assert ev(7, 95) == []                 # under Alta's 8" 24h floor
-    assert ev(9, 85) == []                 # not top 10%
-    assert ev(9, None) == []               # no ranking, no claim
-    assert ev(14, 95, hours=72) == []      # under the 15" 72h floor
-    [e] = ev(9, 95)
-    assert '9" forecast in the next 24 hours, top 5%' in e.body
+    # Alta's floors are 8" (24h) and 15" (72h); an alert needs 1.5x that.
+    assert ev(7, 95) == []                 # under the floor
+    assert ev(10, 95) == []                # over the floor, under 1.5x (12")
+    assert ev(13, 85) == []                # not top 10%
+    assert ev(13, None) == []              # no ranking, no claim
+    assert ev(20, 95, hours=72) == []      # under 1.5x the 72h floor (22.5")
+    [e] = ev(13, 95)
+    assert '13" forecast in the next 24 hours, top 5%' in e.body
 
 
 def test_a_storm_alert_opens_the_forecast_tab_for_its_window():

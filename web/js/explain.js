@@ -211,11 +211,11 @@ export function vsOwnHistory(p) {
 // weighted by how much each counts.
 const RANK_INPUTS = [
   // [row field, weight, what more of it means, unit formatter]
-  ["abs_base_in",             0.2168, "a deeper base",                v => `${Math.round(v)}"`],
-  ["abs_fresh_in",            0.1899, "more fresh snow lately",       v => `${Math.round(v)}"`],
-  ["abs_quality",             0.1448, "better snow quality",          v => `${Math.round(v)}/100`],
+  ["abs_base_in",             0.34,   "a deeper base",                v => `${Math.round(v)}"`],
+  ["abs_quality",             0.14,   "better snow quality",          v => `${Math.round(v)}/100`],
   ["abs_forecast_in",         0.1200, "more snow on the way",         v => `${Math.round(v)}"`],
-  ["abs_season_in",           0.1085, "more snow this season",        v => `${Math.round(v)}"`],
+  ["abs_fresh_in",            0.10,   "more fresh snow lately",       v => `${Math.round(v)}"`],
+  ["abs_season_in",           0.08,   "more snow this season",        v => `${Math.round(v)}"`],
   ["abs_vertical_ft",         0.077,  "more vertical drop",           v => `${Math.round(v).toLocaleString()} ft`],
   ["abs_pct_advanced_expert", 0.077,  "more expert terrain",          v => `${Math.round(v)}% expert`],
   ["abs_acres",               0.066,  "more skiable terrain",         v => `${Math.round(v).toLocaleString()} acres`],

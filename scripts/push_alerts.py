@@ -82,6 +82,13 @@ def _region(row: dict) -> str:
     return region_for(m) if m else ""
 
 
+# A storm alert needs the forecast at 1.5x the mountain's storm floor, not 1x.
+# Over Jul-Dec 2026 logged forecasts, 72h alerts at 1x were followed by a real
+# storm 70% of the time; at 1.5x, 93%, for nearly the same number of storms
+# caught (docs/research/deepdive-2026-12.md). At 24h it made no difference.
+STORM_FLOOR_MULTIPLE = 1.5
+
+
 def _floor(key: str, hours: int) -> float:
     """The mountain's own storm floor for a window, nearest configured window."""
     m = MOUNTAINS.get(key, {})
@@ -113,7 +120,7 @@ def find_events(rows: list[dict], previous: list[dict] | None, cards: dict[str, 
             # ranked against this mountain's storms). No horizon that clears the
             # mountain's storm floor with a real percentile -> no storm alert.
             horizons = [h for h in (cards.get(key) or {}).get("forecast_horizons") or []
-                        if (h.get("inches") or 0) >= _floor(key, h.get("horizon_hours", 24))
+                        if (h.get("inches") or 0) >= STORM_FLOOR_MULTIPLE * _floor(key, h.get("horizon_hours", 24))
                         and h.get("percentile") is not None and h["percentile"] >= 90]
             best = max(horizons, key=lambda h: h["percentile"], default=None)
             if best:
