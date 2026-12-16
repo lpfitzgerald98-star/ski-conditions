@@ -104,6 +104,10 @@ jobs:
           fi
 
       - name: Build snapshot + retrospective history
+        # Normal builds take 4-16 minutes. On 2026-12-16 one hung here for 6 hours
+        # (the job default), holding the ski-pages queue so no other build could
+        # run. A step timeout fails it fast and still runs "Report a failed build".
+        timeout-minutes: 45
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
