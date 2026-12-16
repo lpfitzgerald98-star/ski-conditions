@@ -33,7 +33,7 @@ storms. Two outputs kept deliberately separate:
 - **JSON scorecard + HTTP API (done):** `ski/card.py` flattens the whole engine
   into one JSON-serializable dict (the data contract a frontend renders), exposed
   over HTTP by a thin FastAPI layer (`api.py`: `GET /mountains`, `GET /score/{mountain}`).
-- **113-mountain roster (done):** North America (US West, Northeast, eastern
+- **118-mountain roster (done):** North America (US West, Northeast, eastern
   Sierra, Canada incl. Banff/Jasper), **Europe** (Alps, Dolomites, Pyrenees,
   Scandinavia, Carpathians, Balkans, Scotland — via Open-Meteo ERA5) **and the
   Southern Hemisphere** (Australia, New Zealand, Chile, Argentina) — see
@@ -262,8 +262,8 @@ docs/tuning.md         why the curve/thresholds are what they are
 
 ## Mountain roster
 
-`MOUNTAINS` covers **113 resorts** across six historical networks. The breakdown
-by `data_source`: **36 SNOTEL** (US West + AK), **54 Open-Meteo** (Europe +
+`MOUNTAINS` covers **118 resorts** across six historical networks. The breakdown
+by `data_source`: **37 SNOTEL** (US West + AK), **54 Open-Meteo** (Europe +
 Southern Hemisphere + Alberta/Banff), **9 ACIS** (US Northeast), **9 ECCC**
 (Canada COOP), **3 BC ASWS** (interior BC), **2 CDEC** (eastern Sierra). Every
 station-network entry was built from live data, not guesses:
