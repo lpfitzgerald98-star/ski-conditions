@@ -19,6 +19,7 @@ from config import (COMPARABLE_FRESH_WINDOW_DAYS, COVER_GATE, CRUST_MEMORY,
                     FORECAST_HORIZONS_HOURS, FRESH_WINDOW_DAYS, IN_SEASON_GATE,
                     INGEST_OVERLAP_DAYS, MEDIUM_RANGE, MOUNTAINS, NO_FIXED_SEASON,
                     POST_SEASON, POWDER_DECAY, PRESEASON, SEASON_END_OVERRIDES,
+                    SNOWMAKING_OPEN,
                     SEASON_METRIC, SEASON_SWE_TO_SNOWFALL_RATIO, SEASON_TOTAL_START_DOWY,
                     SITING_CALIBRATION, SNOW_MODEL, SNOWFALL_NORMALS, STORM_THRESHOLDS,
                     TERRAIN_STATS)
@@ -26,8 +27,9 @@ from ski import forecast_log, quality_log
 from ski import score as score_mod
 from ski.db import (get_station_meta, max_observation_date, read_observations,
                     set_station_meta, upsert_observations)
-from ski.watercalendar import (days_from_season_start, month_day_to_dowy,
-                               season_ended_on, season_progress, water_year)
+from ski.watercalendar import (days_from_season_start, in_season_window,
+                               month_day_to_dowy, season_ended_on, season_progress,
+                               water_year)
 from ski.grading import (
     BaseGrade,
     MonthGrade,
@@ -472,6 +474,15 @@ def mountain_scorecard(
     # is skiable. Note "in_season" in `subscores` is an unrelated legacy key -- it
     # means the trailing-30d percentile, not this gate.
     in_season = score_mod.is_in_season(eff_depth, fresh)
+    # A snowmaking resort inside its season window is open whatever its valley
+    # station reads (config.SNOWMAKING_OPEN).
+    on_snowmaking = score_mod.open_on_snowmaking(
+        in_season, key in SNOWMAKING_OPEN,
+        bool(window) and in_season_window(as_of or date.today(),
+                                          tuple(window["start"]), tuple(window["end"])),
+        stale)
+    if on_snowmaking:
+        in_season = True
     # Absolute skiability: the honest "how good is the skiing right now", from
     # inches only (settled base + recency/horizon-weighted fresh+forecast, scaled
     # by surface/weather quality). This is the headline that governs the grade in
@@ -584,7 +595,8 @@ def mountain_scorecard(
         "incoming": incoming, "weather": weather, "weather_quality": weather_q,
         "fresh_7d": fresh, "fresh_24h": fresh_24h,
         "fresh_48h": fresh_48h, "fresh_72h": fresh_72h, "cover_factor": cover, "effective_depth": eff_depth,
-        "in_season": in_season, "data_age_days": age, "stale": stale,
+        "in_season": in_season, "open_on_snowmaking": on_snowmaking,
+        "data_age_days": age, "stale": stale,
         "skiability": skiability, "snow_quality": snow_quality,
         "preseason": preseason, "season_ended": season_ended,
         # New-snow water fraction (Phase 2), for the card + commentary. None when

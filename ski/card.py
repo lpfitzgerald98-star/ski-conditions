@@ -164,6 +164,8 @@ def scorecard(
         "cover_factor": _round(card["cover_factor"], 2),
         # True skiable / False off-season / None unknown (see score.is_in_season)
         "in_season": card["in_season"],
+        # True when in_season comes from config.SNOWMAKING_OPEN, not the station's snow.
+        "open_on_snowmaking": card.get("open_on_snowmaking", False),
         # Days since this station last reported anything usable, and whether that
         # exceeds config.DATA_STALE_DAYS -- so a quiet station is visible on the
         # card instead of being silently trusted (see pipeline.observation_age_days).

@@ -161,6 +161,7 @@ function hero(card, key) {
     <div class="hero-txt">
       <div class="verdict">${word ? `${word} skiing` : ski.grade}</div>
       <div class="hero-sub">${ski.score != null ? `Scores ${Math.round(ski.score)} out of 100 today` : ""}</div>
+      ${card.open_on_snowmaking ? `<div class="hero-sub">Open on man-made snow. The weather station is in the valley, so this grade counts natural snow only.</div>` : ""}
       ${ranks.length ? `<div class="hero-rank">${ranks.join(" · ")}</div>` : ""}
     </div></div>`;
 }
