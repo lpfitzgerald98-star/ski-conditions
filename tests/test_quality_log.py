@@ -147,3 +147,15 @@ def test_report_renders_with_no_data():
         {}, {"n_dates": 0, "summary": {}, "per_date": {}, "logged_dates": 0},
         date(2026, 11, 1), date(2026, 12, 15))
     assert "No logged forecasts" in md and "Not enough eligible dates" in md
+
+
+def test_spearman_needs_no_scipy_and_matches_rank_correlation():
+    # pandas' method="spearman" imports scipy, which CI doesn't install
+    # (2026-12-16 forecast-check failure). Monotonic but non-linear -> 1.0.
+    import pandas as pd
+    x = pd.Series([1.0, 2.0, 3.0, 4.0, 5.0])
+    y = pd.Series([1.0, 4.0, 9.0, 16.0, 100.0])
+    assert backtest_forecast._corr(x, y, "spearman") == 1.0
+    assert backtest_forecast._corr(x, y, "pearson") < 1.0
+    ties = pd.Series([1.0, 1.0, 2.0, 3.0, 3.0])
+    assert backtest_forecast._corr(ties, x, "spearman") == round(float(ties.rank().corr(x.rank())), 3)
