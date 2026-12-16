@@ -2497,7 +2497,9 @@ NO_FIXED_SEASON = {"zermatt"}
 # snow, so IN_SEASON_GATE called all four off-season. For these mountains, a day inside
 # the hand-curated season_window counts as in season even when the station reads bare.
 # The grade itself still comes from the measured snow, so a thin natural base still
-# grades low; only the "closed" verdict is overridden. Not applied to a stale station.
+# grades low; only the "closed" verdict is overridden. A silent station doesn't block
+# it: Killington's Chittenden station had sent no snow reading for 46 days on Dec 16
+# 2026, and the first version of this rule left Killington off-season because of that.
 # Sunday River, Sugarloaf and Whiteface were also open by Dec 15 2026 on the same bare
 # station reads. Wildcat and Hunter were left out: both were closed that day inside
 # their windows, so the window alone would have shown them open.

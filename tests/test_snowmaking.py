@@ -79,12 +79,34 @@ def test_mountain_not_in_the_set_keeps_the_snow_only_verdict():
 
 
 def test_override_rules():
-    assert open_on_snowmaking(False, True, True, False) is True
-    assert open_on_snowmaking(None, True, True, False) is True
-    assert open_on_snowmaking(True, True, True, False) is False   # snow already says open
-    assert open_on_snowmaking(False, True, True, True) is False   # stale station
-    assert open_on_snowmaking(False, True, False, False) is False  # outside window
-    assert open_on_snowmaking(False, False, True, False) is False  # not a snowmaking resort
+    assert open_on_snowmaking(False, True, True) is True
+    assert open_on_snowmaking(None, True, True) is True
+    assert open_on_snowmaking(True, True, True) is False   # snow already says open
+    assert open_on_snowmaking(False, True, False) is False  # outside window
+    assert open_on_snowmaking(False, False, True) is False  # not a snowmaking resort
+
+
+def test_silent_station_still_reads_open():
+    """Killington, Dec 16 2026: Chittenden had sent no snow reading for 46 days."""
+    station = mountain_station(MOUNTAINS["killington"])
+    rows = [{"date": pd.Timestamp(date(2026, 10, 31)), "swe_inches": None,
+             "snow_depth_inches": 0.0, "new_snow_24hr": 0.0}]
+    for wy in (2023, 2024, 2025, 2026):
+        for i in range(0, 180, 3):
+            d = date(wy - 1, 11, 1) + timedelta(days=i)
+            rows.append({"date": pd.Timestamp(d), "swe_inches": None,
+                         "snow_depth_inches": 5.0, "new_snow_24hr": 1.0})
+    fd, path = tempfile.mkstemp(suffix=".db")
+    os.close(fd)
+    try:
+        upsert_observations(path, station, pd.DataFrame(rows))
+        c = scorecard("killington", db_path=path, as_of=date(2026, 12, 16),
+                      use_network=False)
+    finally:
+        os.unlink(path)
+    assert c["stale"] is True
+    assert c["in_season"] is True
+    assert c["open_on_snowmaking"] is True
 
 
 if __name__ == "__main__":
