@@ -479,8 +479,7 @@ def mountain_scorecard(
     on_snowmaking = score_mod.open_on_snowmaking(
         in_season, key in SNOWMAKING_OPEN,
         bool(window) and in_season_window(as_of or date.today(),
-                                          tuple(window["start"]), tuple(window["end"])),
-        stale)
+                                          tuple(window["start"]), tuple(window["end"])))
     if on_snowmaking:
         in_season = True
     # Absolute skiability: the honest "how good is the skiing right now", from
