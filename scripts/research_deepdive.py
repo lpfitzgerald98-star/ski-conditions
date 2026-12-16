@@ -69,6 +69,14 @@ TRAIN_LAST_SEASON = 2021          # season starting in this year or earlier -> t
 CONDITION = ("base", "fresh", "season", "quality")
 RNG = np.random.default_rng(20261216)
 
+# Round-2 candidates: move condition weight from fresh toward base in steps,
+# terrain + forecast untouched. Same condition total as today (0.66).
+CANDIDATES = {
+    "cand_small (b.28 f.14 s.10 q.14)": {"base": 0.28, "fresh": 0.14, "season": 0.10, "quality": 0.14},
+    "cand_mid (b.34 f.10 s.08 q.14)": {"base": 0.34, "fresh": 0.10, "season": 0.08, "quality": 0.14},
+    "cand_big (b.40 f.08 s.06 q.12)": {"base": 0.40, "fresh": 0.08, "season": 0.06, "quality": 0.12},
+}
+
 
 def spearman(a: dict, b: dict, keys) -> float | None:
     keys = [k for k in keys if a.get(k) is not None and b.get(k) is not None]
@@ -189,6 +197,19 @@ def part_a(quick: bool) -> dict:
     print(f"[A] refit train rho {best_r:+.3f}: " +
           ", ".join(f"{c}={best_w[c]:.3f}" for c in CONDITION), flush=True)
 
+    for name, cw in CANDIDATES.items():
+        preds[name] = score_with({**GLOBAL_SCORE_WEIGHTS, **cw})
+
+    # Cost of leaning on base: how many of the board's top 10 are also among
+    # the top 10 for fresh snow that day (does the board still surface powder?).
+    def top(d, n=10):
+        return set(sorted(d, key=lambda k: -d[k])[:n])
+    fresh_leaders = [top(p) for p in preds["fresh_only"]]
+    powder_overlap = {}
+    for name in ["model", "base_only", *CANDIDATES, "refit"]:
+        vals = [len(top(p) & f) / 10 for p, f in zip(preds[name], fresh_leaders) if len(p) >= 10]
+        powder_overlap[name] = round(float(np.mean(vals)), 3) if vals else None
+
     all_rhos = {name: rhos(p) for name, p in preds.items()}
 
     def summarize(sel):
@@ -216,7 +237,7 @@ def part_a(quick: bool) -> dict:
         by_month[mth] = {n: s["mean_rho"] for n, s in summarize(sel).items()}
     # By region: pooled within-region rho for model vs base_only vs persistence
     regional = {}
-    for name in ("model", "base_only", "persistence"):
+    for name in ("model", "base_only", "persistence", *CANDIDATES):
         acc: dict[str, dict] = {}
         for p, c in zip(preds[name], cache):
             for k in c["keys"]:
@@ -241,6 +262,7 @@ def part_a(quick: bool) -> dict:
         "refit_weights": {c: round(best_w[c], 4) for c in CONDITION},
         "current_weights": {c: GLOBAL_SCORE_WEIGHTS[c] for c in CONDITION},
         "refit_train_rho": round(best_r, 3),
+        "powder_overlap_top10": powder_overlap,
     }
 
 
@@ -352,6 +374,17 @@ def part_b(db_path: str) -> dict:
                                  "share_actual_ge_6in": round(float((x["actual"] >= 6).mean()), 3)}
                         for b, x in g.groupby("tb", observed=True) if len(x) >= 20}
     out["rain_snow_cutoff"] = cut
+    cut_p = {}
+    for h in (24, 72):
+        for prov, gp in df[(df["h"] == h) & df["tmax"].notna()].groupby("provider"):
+            g = gp.copy()
+            g["tb"] = pd.cut(g["tmax"], bins=bins, labels=labels)
+            cut_p[f"{prov} {h}h"] = {str(b): {"n": int(len(x)), "mean_pred": round(float(x["pred"].mean()), 2),
+                                              "mean_actual": round(float(x["actual"].mean()), 2),
+                                              "share_actual_ge_2in": round(float((x["actual"] >= 2).mean()), 3),
+                                              "share_actual_ge_6in": round(float((x["actual"] >= 6).mean()), 3)}
+                                     for b, x in g.groupby("tb", observed=True) if len(x) >= 20}
+    out["rain_snow_cutoff_by_provider"] = cut_p
 
     # 4. Out-of-sample bias correction per provider x bucket
     dates = sorted(df["as_of"].unique())
@@ -397,7 +430,10 @@ def report(res: dict) -> str:
                 f"### Test seasons ({a['test_seasons']})", md_table(a["test"], cols), "",
                 "### Mean rho by month", md_table({str(k): v for k, v in a["by_month"].items()},
                                                    list(next(iter(a["by_month"].values())).keys())), "",
-                "### Pooled within-region rho", md_table(a["regional"], ["n", "model", "base_only", "persistence"]), "",
+                "### Pooled within-region rho", md_table(a["regional"], ["n", "model", "base_only", "persistence",
+                                                                        *CANDIDATES]), "",
+                "### Board top-10 that are also top-10 for fresh snow (share)",
+                md_table({k: {"overlap": v} for k, v in a.get("powder_overlap_top10", {}).items()}, ["overlap"]), "",
                 f"Refit condition weights (train rho {a['refit_train_rho']}): `{a['refit_weights']}`  ",
                 f"Current: `{a['current_weights']}`", ""]
     if b and "calibration" in b:
@@ -413,6 +449,9 @@ def report(res: dict) -> str:
             out += [f"### Storm alert rules, {h} ({s['real_storms']} real storms in {s['rows']} rows)",
                     md_table(rules, ["alerts", "storm_followed", "at_least_half_floor", "storms_caught"]), ""]
         for h, c in b["rain_snow_cutoff"].items():
+            out += [f"### What fell, by forecast high, {h}",
+                    md_table(c, ["n", "mean_pred", "mean_actual", "share_actual_ge_2in", "share_actual_ge_6in"]), ""]
+        for h, c in b.get("rain_snow_cutoff_by_provider", {}).items():
             out += [f"### What fell, by forecast high, {h}",
                     md_table(c, ["n", "mean_pred", "mean_actual", "share_actual_ge_2in", "share_actual_ge_6in"]), ""]
         bc = b["bias_correction_oos"]
