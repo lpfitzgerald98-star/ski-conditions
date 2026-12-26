@@ -743,9 +743,15 @@ MOUNTAINS = {
     },
     "killington": {
         "name": "Killington, VT",
+        # Re-homed from ACIS "Chittenden" (USC00431433) to ACIS "Rutland" (USC00436995,
+        # 620 ft, ~13 km west, daily since 1916). Chittenden's observer files a month
+        # at a time: on 2026-12-17 its newest row was 2026-11-30, so a storm never
+        # showed until the month's form came in (9" at the resort on Dec 17, nothing on
+        # the card). Rutland reports every morning (2.9" that same day). Chittenden
+        # isn't dead, so no `watch_station`: it would flag "back" every month.
         "data_source": "acis",
-        "acis_sid": "USC00431433",
-        "station_name": "Chittenden",
+        "acis_sid": "USC00436995",
+        "station_name": "Rutland",
         "season_metric": "new_snow",
         "nws_office": "BTV",
         "nws_grid": (108, 19),
@@ -2233,7 +2239,7 @@ SEASON_SWE_TO_SNOWFALL_RATIO = 10.0
 # ---------------------------------------------------------------------------
 # Many resorts' data stations are proxies: Jackson Hole reads Phillips Bench (a
 # lower bench site), Stowe a valley COOP in Jeffersonville, Killington a station
-# in Chittenden. A valley/bench site systematically under-catches what the ski
+# in Chittenden (now Rutland). A valley/bench site systematically under-catches what the ski
 # terrain actually receives, so those mountains rank as if they got less snow
 # than they do. Measured against each resort's published average annual snowfall
 # (2026-07-22 audit): well-sited stations read ~1.0x published (Grand Targhee
