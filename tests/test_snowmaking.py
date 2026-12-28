@@ -87,7 +87,7 @@ def test_override_rules():
 
 
 def test_silent_station_still_reads_open():
-    """Killington, Dec 16 2026: Chittenden had sent no snow reading for 46 days."""
+    """Killington, Dec 16 2026: its station then (Chittenden) had sent no snow reading for 46 days."""
     station = mountain_station(MOUNTAINS["killington"])
     rows = [{"date": pd.Timestamp(date(2026, 10, 31)), "swe_inches": None,
              "snow_depth_inches": 0.0, "new_snow_24hr": 0.0}]
